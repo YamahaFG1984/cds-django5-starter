@@ -65,6 +65,7 @@ def main() -> int:
             errors.append(f"site.js: active page missing file {fname}")
 
     for required in (
+        "docs/.nojekyll",
         "AGENTS.md",
         "CLAUDE.md",
         "docs/spec/01-prd.md",
@@ -73,7 +74,7 @@ def main() -> int:
         "docs/spec/04-roadmap.md",
     ):
         if not (root / required).exists():
-            errors.append(f"missing AI spec file: {required}")
+            errors.append(f"missing required docs/spec file: {required}")
 
     if errors:
         print("DOCS CHECK FAILED:\n" + "\n".join(errors))
