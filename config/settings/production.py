@@ -3,7 +3,7 @@
 from django.core.exceptions import ImproperlyConfigured
 
 from .base import *  # noqa: F403
-from .base import SECRET_KEY, STORAGES, env
+from .base import LOGGING, SECRET_KEY, STORAGES, env
 
 DEBUG = False
 
@@ -34,3 +34,6 @@ STORAGES = {
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
     },
 }
+
+# Structured JSON logging with request_id for production log aggregators
+LOGGING["handlers"]["console"]["formatter"] = "json"

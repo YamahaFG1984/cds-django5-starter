@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M9 · 生产加固、Docker 与 CI 闭环 — CDS Django 5 Starter</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="m09-release">
+<div id="app">
+<aside id="sidebar"></aside>
+<main>
+
+<span class="chapter-eyebrow">实战闭环 · M9 · v1.0.0 正式发布</span>
+<h1>M9：生产加固、多阶段容器镜像与 CI 自动化闭环</h1>
+<p class="lede">
+  能跑通本地开发只是脚手架的一半；真正的生产级底座必须经得起 <code>check --deploy</code> 零告警审计、
+  非 root 最小镜像安全运行、可聚合的结构化 JSON 日志、CI 零漂移校验以及随时可发布的静态文档站。
+  本里程碑将 <strong>M0–M8</strong> 全部工程资产收口，正式交付 <strong><code>v1.0.0</code></strong>。
+</p>
+
+<div class="goals">
+  <h4>本里程碑交付与学习目标</h4>
+  <ul>
+    <li>掌握 <code>RequestContextLogFilter</code> + <code>JSONLogFormatter</code>：让每条生产日志自动携带 <code>request_id</code> 与 <code>client_ip</code>，直连 Loki / ELK / CloudWatch</li>
+    <li>掌握三阶段多阶段 <code>Dockerfile</code>（Node 22 前端构建 → <code>uv</code> Python 3.12 依赖安装 → <code>python:3.12-slim</code> 非 root 运行态）与 WhiteNoise 构建期哈希指纹打包</li>
+    <li>落地 GitHub Actions CI（<code>.github/workflows/ci.yml</code>）：拉起真实 PG17 + Redis7，串联前端 CSS 零漂移、Ruff、<code>check --deploy</code>、pytest 与静态文档断链检查</li>
+    <li>完成全部 16 页文档与 <code>AGENTS.md</code> / <code>docs/spec/</code> AI 规格终态闭环，一键启用 GitHub Pages</li>
+  </ul>
+</div>
+
+<div id="chapter-toc"></div>
+
+<h2 id="deliverables">1. 本步核心文件清单</h2>
+
+<div class="tw">
+<table>
+  <thead>
+    <tr>
+      <th>文件</th>
+      <th>职责与生产加固亮点</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>apps/core/logging.py</code></td>
+      <td>实现 <code>RequestContextLogFilter</code>（从 <code>contextvars</code> 注入 <code>request_id</code> / <code>client_ip</code>）与单行结构化 <code>JSONLogFormatter</code>（UTC ISO-8601 时间戳 + 异常堆栈字段）。</td>
+    </tr>
+    <tr>
+      <td><code>config/settings/base.py</code> &amp; <code>production.py</code></td>
+      <td>将 <code>request_context</code> Filter 注入全局控制台日志，生产环境默认切换至 <code>json</code> Formatter，并在 <code>manage.py check --deploy</code> 下实现 0 warnings / 0 silenced。</td>
+    </tr>
+    <tr>
+      <td><code>Dockerfile</code> &amp; <code>.dockerignore</code></td>
+      <td>三阶段多阶段构建：Node 22 编译 Tailwind v4 + DaisyUI v5 → <code>uv sync --frozen --no-dev</code> 安装锁定依赖 → 非 root 用户 <code>appuser</code> (UID 10001) 运行 Gunicorn（最终镜像仅 320MB，运行态零 Node.js）。</td>
+    </tr>
+    <tr>
+      <td><code>compose.prod.yml</code></td>
+      <td>生产化 Docker Compose 覆盖编排：组合 <code>compose.yml</code> 一键拉起 <code>web + PG17 + Redis7</code>，强制校验 <code>DJANGO_SECRET_KEY</code> 环境变量并持久化 <code>media_data</code> 卷。</td>
+    </tr>
+    <tr>
+      <td><code>.github/workflows/ci.yml</code></td>
+      <td>GitHub Actions 流水线：启动 PG17 + Redis7 Service，自动检查 CSS 产物零漂移、Ruff 格式/规范、<code>check --deploy</code>、全量 pytest（含 AST 架构与卸载专项）及文档零断链。</td>
+    </tr>
+    <tr>
+      <td><code>scripts/check_docs.py</code> &amp; <code>Makefile</code></td>
+      <td>沉淀独立可复用的文档站校验器（HTML 链接/锚点、<code>site.js</code> 导航一致性、<code>AGENTS.md</code>/<code>docs/spec/</code> 存在性），并在 <code>Makefile</code> 新增 <code>make deploy-check</code>、<code>make docker-build</code>、<code>make docs-check</code>。</td>
+    </tr>
+    <tr>
+      <td><code>tests/test_production_readiness.py</code></td>
+      <td>自动化验证 <code>RequestContextLogFilter</code>、<code>JSONLogFormatter</code>（含异常堆栈）、<code>Dockerfile</code> 非 root 与 <code>HEALTHCHECK</code> 声明，以及子进程 <code>manage.py check --deploy</code> 零告警。</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="docker-architecture">2. 三阶段生产 Dockerfile 设计剖析</h2>
+
+<figure>
+<svg class="dgm" viewBox="0 0 760 150" role="img" aria-label="三阶段生产 Docker 构建流程">
+  <rect class="bx-b" x="15"  y="28" width="210" height="86" rx="8"/>
+  <text class="ttl on-b" x="120" y="52" text-anchor="middle">Stage 1 · frontend-builder</text>
+  <text class="sm" x="120" y="74" text-anchor="middle">node:22-alpine + npm ci</text>
+  <text class="sm" x="120" y="94" text-anchor="middle">输出 app.css + vendor/*.js</text>
+
+  <rect class="bx-p" x="275" y="28" width="210" height="86" rx="8"/>
+  <text class="ttl on-p" x="380" y="52" text-anchor="middle">Stage 2 · python-builder</text>
+  <text class="sm" x="380" y="74" text-anchor="middle">uv:python3.12-bookworm-slim</text>
+  <text class="sm" x="380" y="94" text-anchor="middle">uv sync --frozen --no-dev</text>
+
+  <rect class="bx-g" x="535" y="28" width="210" height="86" rx="8"/>
+  <text class="ttl on-g" x="640" y="52" text-anchor="middle">Stage 3 · runtime (320MB)</text>
+  <text class="sm" x="640" y="74" text-anchor="middle">python:3.12-slim + appuser</text>
+  <text class="sm" x="640" y="94" text-anchor="middle">collectstatic + Gunicorn</text>
+
+  <path class="ln-a" d="M227 71 H271" marker-end="url(#ar-a)"/>
+  <path class="ln-a" d="M487 71 H531" marker-end="url(#ar-a)"/>
+</svg>
+<figcaption>图 9-1　前后端构建期彻底剥离，运行态镜像零 Node.js、零 dev 依赖、非 root 安全运行</figcaption>
+</figure>
+
+<div class="code" data-lang="bash" data-file="生产镜像构建与本地模拟运行">
+<pre>
+# 1. 构建多阶段生产镜像
+make docker-build
+
+# 2. 使用 compose.prod.yml 拉起完整生产栈（web + PG17 + Redis7）
+DJANGO_SECRET_KEY="$(openssl rand -hex 32)" \
+DJANGO_ALLOWED_HOSTS="localhost,127.0.0.1" \
+docker compose -f compose.yml -f compose.prod.yml up --build -d
+
+# 3. 首次启动后执行迁移并创建管理员
+docker compose -f compose.yml -f compose.prod.yml exec web python manage.py migrate
+docker compose -f compose.yml -f compose.prod.yml exec web python manage.py createsuperuser
+</pre>
+</div>
+
+<div class="box tip">
+  <div class="t">&#9989; 为什么在构建期执行 <code>collectstatic --noinput</code>？</div>
+  <p>
+    生产配置启用了 WhiteNoise 的 <code>CompressedManifestStaticFilesStorage</code>，它会将 <code>static/css/app.css</code> 哈希化为类似
+    <code>/static/css/app.404241bf1146.css</code> 并预生成 gzip/brotli 压缩包。
+    在构建期（以 <code>appuser</code> 身份）执行 <code>collectstatic</code>，既避免容器启动时写本地磁盘竞争，又确保容器可以无状态多副本水平扩容。
+  </p>
+</div>
+
+<h2 id="verify">3. M9 全量验证与容器冒烟实测结果</h2>
+
+<div class="code" data-lang="bash" data-file="v1.0.0 发布前终态质量门禁">
+<pre>
+make check         # ruff check + ruff format --check + manage.py check
+make deploy-check  # production settings 下 manage.py check --deploy (0 issues)
+make test          # pytest --cov=apps (含 AST 架构边界、零入侵卸载与生产就绪测试)
+make docs-check    # node --check site.js + scripts/check_docs.py (16 HTML 全站零断链)
+</pre>
+</div>
+
+<ul>
+  <li><strong>全量测试</strong>：<code>64 passed in 2.47s</code>（0 warnings），<code>apps/</code> 分支+语句总覆盖率 <strong>88%</strong>。</li>
+  <li><strong>生产安全检查</strong>：<code>DJANGO_SETTINGS_MODULE=config.settings.production manage.py check --deploy</code> 输出 <code>System check identified no issues (0 silenced)</code>。</li>
+  <li><strong>容器冒烟实测</strong>：
+    <ul>
+      <li>最终镜像体积：<strong>320MB</strong>；容器内 <code>whoami</code> 为非 root 用户 <code>appuser</code>，<code>node</code> 命令不存在；</li>
+      <li>内置 <code>HEALTHCHECK</code> 与外部 <code>GET /healthz</code> 均返回 <code>HTTP 200 {"status": "ok"}</code>；</li>
+      <li><code>GET /accounts/login/</code> 返回 <code>HTTP 200</code>，页面正确引用 WhiteNoise 哈希指纹样式 <code>/static/css/app.404241bf1146.css</code>。</li>
+    </ul>
+  </li>
+  <li><strong>文档站与 AI 规格校验</strong>：<code>scripts/check_docs.py</code> 校验全部 <strong>16 个 HTML 页面</strong>、内部锚点、<code>site.js</code> 注册表与 6 个 AI 规格文件，<strong>0 断链、0 缺失</strong>。</li>
+</ul>
+
+<h2 id="github-pages">4. 推送 GitHub 与开启 GitHub Pages 文档站</h2>
+
+<div class="code" data-lang="bash" data-file="推送全部分支与 10 个里程碑 Tag 至 GitHub">
+<pre>
+git push origin main --follow-tags
+</pre>
+</div>
+
+<ol>
+  <li>打开 GitHub 仓库 → <strong>Settings → Pages</strong>；</li>
+  <li>在 <strong>Build and deployment → Source</strong> 选择 <strong>Deploy from a branch</strong>；</li>
+  <li>选择分支 <code>main</code>、目录 <code>/docs</code>，点击 <strong>Save</strong>，约 1 分钟后即可在线浏览完整暖纸文档站；</li>
+  <li>后续使用 Codex CLI / Claude Code 审查任意里程碑时，只需运行 <code>git diff v0.8.0-audit-dashboard..v0.9.0-demo-plugin</code> 等命令并让 Agent 先读 <code>AGENTS.md</code> 即可秒级对齐全局约束。</li>
+</ol>
+
+<div class="box ok">
+  <div class="t">&#127881; 里程碑全部闭环（M0–M9 · v1.0.0）</div>
+  <p>
+    至此，<code>cds-django5-starter</code> 已完整经历文档先行（<code>v0.1.0-docs</code>）到生产正式版（<code>v1.0.0</code>）的全部 10 个里程碑与 10 个 Annotated Git Tag。
+    你可以随时执行 <code>git checkout v0.X.0-...</code> 回顾任意阶段的代码演进，或基于 <code>v1.0.0</code> 删除 <code>apps/demo</code> 并运行 <code>manage.py start_module</code> 开启你的下一个生产项目。
+  </p>
+</div>
+
+<div id="pager"></div>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

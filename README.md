@@ -37,13 +37,22 @@ make up                    # 启动 PostgreSQL 17 + Redis 7 容器
 make sync                  # uv 自动拉取 Python 3.12 并同步依赖
 make migrate               # 执行数据库迁移（含自定义 accounts.User）
 make css                   # 编译 Tailwind v4 + DaisyUI v5 并同步离线 HTMX/Alpine
-make check && make test    # 运行 Ruff + Django check + pytest（含 AST 架构边界测试）
+make check && make deploy-check && make test && make docs-check
 uv run python manage.py createsuperuser
 make dev                   # 启动本地开发服务（http://127.0.0.1:8000/）
 uv run python manage.py start_module orders --title "工单管理"  # 1 秒生成新业务模块
 ```
 
-## 当前进度
+### 生产镜像构建与运行
+
+```bash
+make docker-build
+DJANGO_SECRET_KEY="$(openssl rand -hex 32)" \
+DJANGO_ALLOWED_HOSTS="localhost,127.0.0.1" \
+docker compose -f compose.yml -f compose.prod.yml up --build -d
+```
+
+## 当前进度（M0–M9 全部完成 · `v1.0.0`）
 
 - [x] **M0** (`v0.1.0-docs`) — 文档先行、GitHub Pages 暖纸静态站与 AI 交叉审查上下文层
 - [x] **M1** (`v0.2.0-bootstrap`) — Two Scoops 工程骨架与 PG17 / Redis7 容器基建
@@ -54,4 +63,4 @@ uv run python manage.py start_module orders --title "工单管理"  # 1 秒生�
 - [x] **M6** (`v0.7.0-sysconfig`) — `apps.sysconfig` 数据字典、类型化系统配置与敏感脱敏
 - [x] **M7** (`v0.8.0-audit-dashboard`) — `apps.audit` 只读操作审计（JSON Diff + 脱敏）与可插拔工作台
 - [x] **M8** (`v0.9.0-demo-plugin`) — 可拔插示例业务 `apps.demo`、`start_module` CLI 与零入侵卸载验证
-- [ ] **M9** (`v1.0.0`) — 生产加固、多阶段 Dockerfile、CI 与终态发布
+- [x] **M9** (`v1.0.0`) — 生产加固、结构化 JSON 日志、多阶段非 root Dockerfile、GitHub Actions CI 与终态发布

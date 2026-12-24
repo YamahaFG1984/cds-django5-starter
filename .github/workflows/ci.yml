@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-and-tests:
+    name: Lint, Architecture Guardrails & Tests
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: cds_starter
+          POSTGRES_USER: cds
+          POSTGRES_PASSWORD: cds_dev_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U cds -d cds_starter"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: postgres://cds:cds_dev_password@127.0.0.1:5432/cds_starter
+      REDIS_URL: redis://127.0.0.1:6379/1
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv & Python 3.12
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Sync locked Python dependencies
+        run: uv sync --frozen
+
+      - name: Set up Node.js & verify Tailwind CSS build
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build Tailwind v4 + DaisyUI v5 & verify zero CSS drift
+        run: |
+          cd frontend
+          npm ci
+          npm run build
+          cd ..
+          git diff --exit-code static/css/app.css static/vendor/
+
+      - name: Ruff lint & format checks
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Django system & deploy security checks
+        run: |
+          uv run python manage.py check
+          DJANGO_SETTINGS_MODULE=config.settings.production \
+          DJANGO_SECRET_KEY="$(uv run python -c 'import secrets; print(secrets.token_urlsafe(50))')" \
+          DJANGO_ALLOWED_HOSTS="admin.example.com" \
+          uv run python manage.py check --deploy
+
+      - name: Run full pytest suite (incl. AST boundaries & non-invasion tests)
+        run: uv run pytest --create-db --cov=apps --cov-report=term-missing
+
+      - name: Verify JS syntax & static docs integrity
+        run: |
+          node --check static/js/app.js
+          node --check docs/assets/site.js
+          uv run python scripts/check_docs.py

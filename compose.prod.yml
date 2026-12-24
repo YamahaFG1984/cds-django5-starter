@@ -1,0 +1,32 @@
+# Production-like Docker Compose stack (web + PostgreSQL 17 + Redis 7)
+# Usage:
+#   DJANGO_SECRET_KEY="$(openssl rand -hex 32)" \
+#   DJANGO_ALLOWED_HOSTS="localhost,127.0.0.1" \
+#   docker compose -f compose.yml -f compose.prod.yml up --build -d
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.production
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      DJANGO_SECURE_SSL_REDIRECT: ${DJANGO_SECURE_SSL_REDIRECT:-False}
+      DJANGO_SECURE_HSTS_SECONDS: ${DJANGO_SECURE_HSTS_SECONDS:-0}
+      DATABASE_URL: postgres://${POSTGRES_USER:-cds}:${POSTGRES_PASSWORD:-cds_dev_password}@db:5432/${POSTGRES_DB:-cds_starter}
+      REDIS_URL: redis://redis:6379/1
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - media_data:/app/media
+
+volumes:
+  media_data:

@@ -183,19 +183,28 @@ STORAGES = {
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# Logging baseline
+# Logging baseline (enriched with contextvars request_id)
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
+    "filters": {
+        "request_context": {
+            "()": "apps.core.logging.RequestContextLogFilter",
+        },
+    },
     "formatters": {
         "standard": {
-            "format": "[{asctime}] {levelname} {name}: {message}",
+            "format": "[{asctime}] {levelname} [rid={request_id}] {name}: {message}",
             "style": "{",
+        },
+        "json": {
+            "()": "apps.core.logging.JSONLogFormatter",
         },
     },
     "handlers": {
         "console": {
             "class": "logging.StreamHandler",
+            "filters": ["request_context"],
             "formatter": "standard",
         },
     },

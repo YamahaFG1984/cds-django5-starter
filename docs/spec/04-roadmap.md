@@ -15,7 +15,7 @@
 | **M6** | **DONE** | `v0.7.0-sysconfig` | 1.5d | `apps.sysconfig` (`DictType`/`DictItem` + `dict_badge`, typed `SystemSetting` w/ 4-layer secret masking & Redis cache invalidation, 53 passed, 87% apps cov) | `git diff v0.6.0-crud-kit..v0.7.0-sysconfig` |
 | **M7** | **DONE** | `v0.8.0-audit-dashboard` | 1.5d | `apps.audit` (immutable `AuditLog`, secret-redacted JSON Diff drawer, explicit calls in RBAC/Sysconfig) + `DashboardWidgetRegistry` dynamic dashboard w/ 3 platform widgets (58 passed, 87% apps cov) | `git diff v0.7.0-sysconfig..v0.8.0-audit-dashboard` |
 | **M8** | **DONE** | `v0.9.0-demo-plugin` | 1.5d | `apps.demo` self-contained reference app + `manage.py start_module <name>` (Ruff-verified output) + isolated subprocess `DJANGO_EXCLUDE_DEMO=1` removal test (61 passed, 88% apps cov) | `git diff v0.8.0-audit-dashboard..v0.9.0-demo-plugin` |
-| **M9** | PENDING | `v1.0.0` | 1.5d | Multi-stage `Dockerfile`, `check --deploy`, structured JSON logging, GitHub Actions CI, final docs audit | `git diff v0.9.0-demo-plugin..v1.0.0` |
+| **M9** | **DONE** | `v1.0.0` | 1.5d | Multi-stage non-root `Dockerfile` (320MB, smoke-tested), `compose.prod.yml`, structured JSON logging (`RequestContextLogFilter` + `JSONLogFormatter`), `check --deploy` clean, GitHub Actions CI, `scripts/check_docs.py` (64 passed, 88% apps cov, 16 HTML docs verified) | `git diff v0.9.0-demo-plugin..v1.0.0` |
 
 ## 2. Definition of Done (Every Milestone)
 

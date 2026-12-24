@@ -8,7 +8,7 @@
 
 - **Name**: `cds-django5-starter`
 - **Goal**: Production-ready, **zero-invasion** general-purpose admin/backoffice starter scaffold built with **Django 5.2 LTS + PostgreSQL 17 + Redis 7 + HAT stack (HTMX 2 + Alpine.js 3 + Tailwind CSS v4 + DaisyUI v5)** following *Two Scoops of Django* principles.
-- **Current Milestone**: `M8` (`v0.9.0-demo-plugin` — Self-contained removable `apps.demo`, Ruff-clean `manage.py start_module <name>` CLI, and isolated subprocess zero-invasion demo-removal tests complete; production hardening & `v1.0.0` release starts in `M9`).
+- **Current Milestone**: `M9` (`v1.0.0` — All M0–M9 milestones complete: structured JSON logging, 3-stage non-root production `Dockerfile` & `compose.prod.yml`, `check --deploy` clean, GitHub Actions CI, 64 tests passing at 88% coverage, and full 16-page docs closure).
 
 ## 2. Non-Negotiable Architecture Red Lines
 

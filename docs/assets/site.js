@@ -88,7 +88,7 @@
       d: 'v0.9.0-demo-plugin · apps.demo、start_module 生成器与卸载验证'
     },
     {
-      id: 'm09-release', code: 'M9', file: 'm09-release.html', pending: true,
+      id: 'm09-release', code: 'M9', file: 'm09-release.html',
       t: '生产加固、Docker 与 CI 闭环',
       d: 'v1.0.0 · 多阶段 Dockerfile、check --deploy 与 GitHub Actions CI'
     }

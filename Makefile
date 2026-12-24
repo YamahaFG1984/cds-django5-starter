@@ -1,4 +1,4 @@
-.PHONY: up down ps sync dev migrate makemigrations shell lint format check test arch-test cov css css-watch docs-check
+.PHONY: up down ps sync dev migrate makemigrations shell lint format check deploy-check test arch-test cov css css-watch docker-build docs-check
 
 up: ## Start PostgreSQL 17 and Redis 7 containers
 	docker compose up -d
@@ -35,6 +35,12 @@ format: ## Auto-fix lint issues and format code with Ruff
 check: lint ## Run full static + Django system checks
 	uv run python manage.py check
 
+deploy-check: ## Run Django production deployment security audit
+	DJANGO_SETTINGS_MODULE=config.settings.production \
+	DJANGO_SECRET_KEY="$$(uv run python -c 'import secrets; print(secrets.token_urlsafe(50))')" \
+	DJANGO_ALLOWED_HOSTS="admin.example.com" \
+	uv run python manage.py check --deploy
+
 test: ## Run pytest test suite
 	uv run pytest
 
@@ -50,5 +56,10 @@ css: ## Build Tailwind CSS v4 + DaisyUI v5 and sync vendored HTMX/Alpine
 css-watch: ## Watch Tailwind CSS v4 changes during development
 	cd frontend && npm run watch:css
 
-docs-check: ## Validate static docs syntax and links
+docker-build: ## Build production multi-stage Docker image
+	docker build -t cds-django5-starter:v1.0.0 .
+
+docs-check: ## Validate static docs syntax, links, and AI spec integrity
+	node --check static/js/app.js
 	node --check docs/assets/site.js
+	uv run python scripts/check_docs.py
