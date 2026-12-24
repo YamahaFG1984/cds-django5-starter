@@ -1,15 +1,15 @@
 <div class="space-y-6">
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
     <div>
-      <h1 class="text-2xl font-bold">系统概览</h1>
+      <h1 class="text-2xl font-bold">工作台</h1>
       <p class="text-sm text-base-content/70 mt-1">
-        M2 零入侵内核与 HAT 后台布局壳已就绪：侧栏由 <code>MenuRegistry</code> 自动发现渲染。
+        欢迎回来，<strong>{{ request.user.full_display_name }}</strong>。以下卡片由各模块通过 <code>DashboardWidgetRegistry</code> 按权限动态挂载。
       </p>
     </div>
     <div class="flex flex-wrap gap-2">
       <button
         type="button"
-        class="btn btn-primary btn-sm"
+        class="btn btn-outline btn-xs"
         hx-post="{% url 'ui:preview_toast' %}"
         hx-vals='{"level": "success"}'
         hx-swap="none"
@@ -18,39 +18,33 @@
       </button>
       <button
         type="button"
-        class="btn btn-outline btn-sm"
+        class="btn btn-outline btn-xs"
         hx-get="{% url 'ui:preview_modal' %}"
         hx-target="#global-modal-body"
         hx-swap="innerHTML"
       >
-        测试 HTMX 全局弹窗
+        测试 HTMX 弹窗
       </button>
     </div>
   </div>
 
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-    <div class="stats shadow-sm bg-base-100 border border-base-300">
-      <div class="stat">
-        <div class="stat-title">已注册菜单项</div>
-        <div class="stat-value text-primary">{{ registered_menu_count }}</div>
-        <div class="stat-desc">由 MenuRegistry 自动发现</div>
+  {% if rendered_widgets %}
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {% for w in rendered_widgets %}
+        <div class="{% if w.col_span >= 2 %}lg:col-span-2{% endif %}">
+          {{ w.html }}
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card bg-base-100 border border-base-300 shadow-sm">
+      <div class="card-body">
+        <h2 class="card-title text-lg">欢迎使用 CDS 管理控制台</h2>
+        <p class="text-sm text-base-content/70">
+          当前账号尚未分配管理类工作台卡片权限；你可以从左侧导航访问有权限的业务菜单，或进入
+          <a href="{% url 'accounts:profile' %}" class="link link-primary">个人中心</a> 维护账号信息。
+        </p>
       </div>
     </div>
-
-    <div class="stats shadow-sm bg-base-100 border border-base-300">
-      <div class="stat">
-        <div class="stat-title">已注册工作台卡片</div>
-        <div class="stat-value text-secondary">{{ registered_widget_count }}</div>
-        <div class="stat-desc">由 DashboardWidgetRegistry 驱动</div>
-      </div>
-    </div>
-
-    <div class="stats shadow-sm bg-base-100 border border-base-300">
-      <div class="stat">
-        <div class="stat-title">当前链路 ID</div>
-        <div class="stat-value text-lg font-mono truncate">{{ current_request_id|slice:":12" }}</div>
-        <div class="stat-desc">来自 contextvars RequestContext</div>
-      </div>
-    </div>
-  </div>
+  {% endif %}
 </div>

@@ -78,7 +78,7 @@
       d: 'v0.7.0-sysconfig · DictType/DictItem、SystemSetting 与 Redis 缓存'
     },
     {
-      id: 'm07-audit-dashboard', code: 'M7', file: 'm07-audit-dashboard.html', pending: true,
+      id: 'm07-audit-dashboard', code: 'M7', file: 'm07-audit-dashboard.html',
       t: '操作审计日志与可插拔工作台',
       d: 'v0.8.0-audit-dashboard · AuditLog JSON Diff 与 DashboardWidgetRegistry'
     },

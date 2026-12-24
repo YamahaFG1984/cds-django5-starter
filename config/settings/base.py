@@ -42,6 +42,7 @@ LOCAL_APPS: list[str] = [
     "apps.accounts",
     "apps.rbac",
     "apps.sysconfig",
+    "apps.audit",
     "apps.ui",
 ]
 

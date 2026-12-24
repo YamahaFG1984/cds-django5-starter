@@ -14,6 +14,7 @@ urlpatterns = [
     path("accounts/", include("apps.accounts.urls")),
     path("rbac/", include("apps.rbac.urls")),
     path("sysconfig/", include("apps.sysconfig.urls")),
+    path("audit/", include("apps.audit.urls")),
     path("", include("apps.ui.urls")),
 ]
 

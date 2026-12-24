@@ -13,7 +13,7 @@
 | **M4** | **DONE** | `v0.5.0-rbac` | 2.0d | `Role` + native `Permission`, `RBACPermissionBackend`, cached perms w/ `on_commit` invalidation, dynamic menus, User/Role HTMX CRUD, N+1 tests (40 passed, 88% apps cov) | `git diff v0.4.0-accounts..v0.5.0-rbac` |
 | **M5** | **DONE** | `v0.6.0-crud-kit` | 2.0d | `apps.ui` components (`ui_field`/`ui_badge`/`ui_stat`/`ui_empty`/`ui_pagination`, DaisyUI Confirm dialog, HTMX 422 swap), `BaseListViewMixin`/`HTMXModalFormMixin`, safe streaming CSV export w/ OWASP formula neutralization (48 passed, 88% apps cov) | `git diff v0.5.0-rbac..v0.6.0-crud-kit` |
 | **M6** | **DONE** | `v0.7.0-sysconfig` | 1.5d | `apps.sysconfig` (`DictType`/`DictItem` + `dict_badge`, typed `SystemSetting` w/ 4-layer secret masking & Redis cache invalidation, 53 passed, 87% apps cov) | `git diff v0.6.0-crud-kit..v0.7.0-sysconfig` |
-| **M7** | PENDING | `v0.8.0-audit-dashboard` | 1.5d | `apps.audit` (`AuditLog` + JSON Diff drawer + read-only UI) + `DashboardWidgetRegistry` pluggable dashboard | `git diff v0.7.0-sysconfig..v0.8.0-audit-dashboard` |
+| **M7** | **DONE** | `v0.8.0-audit-dashboard` | 1.5d | `apps.audit` (immutable `AuditLog`, secret-redacted JSON Diff drawer, explicit calls in RBAC/Sysconfig) + `DashboardWidgetRegistry` dynamic dashboard w/ 3 platform widgets (58 passed, 87% apps cov) | `git diff v0.7.0-sysconfig..v0.8.0-audit-dashboard` |
 | **M8** | PENDING | `v0.9.0-demo-plugin` | 1.5d | `apps.demo` reference app + `manage.py start_module <name>` + demo-removal non-invasion test | `git diff v0.8.0-audit-dashboard..v0.9.0-demo-plugin` |
 | **M9** | PENDING | `v1.0.0` | 1.5d | Multi-stage `Dockerfile`, `check --deploy`, structured JSON logging, GitHub Actions CI, final docs audit | `git diff v0.9.0-demo-plugin..v1.0.0` |
 

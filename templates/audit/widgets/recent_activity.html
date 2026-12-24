@@ -1,0 +1,47 @@
+<div class="card bg-base-100 border border-base-300 shadow-sm">
+  <div class="card-body p-5">
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="card-title text-base">近期操作审计</h2>
+        <p class="text-xs text-base-content/60 mt-0.5">近 7 天累计记录 <strong class="font-mono text-base-content">{{ recent_count }}</strong> 条关键变更</p>
+      </div>
+      <a href="{% url 'audit:log_list' %}" class="link link-primary text-xs">查看全部日志 →</a>
+    </div>
+    <div class="overflow-x-auto mt-2">
+      <table class="table table-xs">
+        <thead>
+          <tr>
+            <th>时间</th>
+            <th>操作人</th>
+            <th>动作</th>
+            <th>目标</th>
+            <th class="text-right">详情</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in recent_logs %}
+            <tr class="hover">
+              <td class="font-mono">{{ log.created_at|date:"m-d H:i:s" }}</td>
+              <td class="font-mono">{{ log.actor_username|default:"system" }}</td>
+              <td><span class="badge badge-outline badge-xs font-mono">{{ log.action }}</span></td>
+              <td class="truncate max-w-xs">{{ log.target_repr|default:log.target_model }}</td>
+              <td class="text-right">
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-xs"
+                  hx-get="{% url 'audit:log_detail' log.pk %}"
+                  hx-target="#global-modal-body"
+                  hx-swap="innerHTML"
+                >
+                  对比
+                </button>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-center py-4 text-base-content/50">暂无审计记录</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

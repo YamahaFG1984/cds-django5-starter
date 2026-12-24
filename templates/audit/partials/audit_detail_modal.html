@@ -1,0 +1,56 @@
+<div class="space-y-4">
+  <div class="flex items-start justify-between gap-2">
+    <div>
+      <h3 class="text-lg font-bold">审计日志详情</h3>
+      <p class="text-xs text-base-content/60 font-mono mt-0.5">
+        {{ log.action }} · {{ log.created_at|date:"Y-m-d H:i:s" }} · RID: {{ log.request_id|default:"-" }}
+      </p>
+    </div>
+    <span class="badge badge-outline font-mono">{{ log.actor_username|default:"system" }}</span>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-base-200 rounded-lg p-3">
+    <div><span class="text-base-content/60">目标对象：</span><span class="font-mono">{{ log.target_model }}#{{ log.target_id }}</span></div>
+    <div><span class="text-base-content/60">客户端 IP：</span><span class="font-mono">{{ log.ip_address|default:"-" }}</span></div>
+    <div class="sm:col-span-2 truncate"><span class="text-base-content/60">目标摘要：</span>{{ log.target_repr|default:"-" }}</div>
+    {% if log.user_agent %}
+      <div class="sm:col-span-2 truncate" title="{{ log.user_agent }}"><span class="text-base-content/60">User-Agent：</span>{{ log.user_agent }}</div>
+    {% endif %}
+  </div>
+
+  {% if diff_rows %}
+    <div class="overflow-x-auto border border-base-300 rounded-lg">
+      <table class="table table-xs">
+        <thead>
+          <tr>
+            <th>字段</th>
+            <th>变更前 (Old)</th>
+            <th>变更后 (New)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in diff_rows %}
+            <tr>
+              <td class="font-mono font-semibold">{{ row.field }}</td>
+              <td class="font-mono text-error/80 break-all">{{ row.old }}</td>
+              <td class="font-mono text-success break-all">{{ row.new }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="text-xs text-base-content/50 py-2">无字段级 Diff 详情。</div>
+  {% endif %}
+
+  <details class="collapse collapse-arrow bg-base-200 rounded-lg">
+    <summary class="collapse-title text-xs font-medium py-2 min-h-0">原始 JSON 快照</summary>
+    <div class="collapse-content">
+      <pre class="text-xs font-mono overflow-x-auto p-2 bg-base-300/60 rounded">{{ changes_json }}</pre>
+    </div>
+  </details>
+
+  <div class="modal-action pt-1">
+    <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('global-modal').close()">关闭</button>
+  </div>
+</div>

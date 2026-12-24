@@ -3,6 +3,7 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
+from django.template.loader import render_to_string
 from django.utils.translation import gettext as _
 from django.views import View
 from django.views.generic import TemplateView
@@ -13,15 +14,34 @@ from apps.core.views import HTMXTemplateMixin
 
 
 class HomeView(LoginRequiredMixin, HTMXTemplateMixin, TemplateView):
-    """Admin shell overview page (evolves into pluggable Dashboard in M7)."""
+    """Pluggable Dashboard rendering widgets discovered from DashboardWidgetRegistry."""
 
     template_name = "ui/home.html"
     partial_template_name = "ui/partials/home_content.html"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        widgets = dashboard_registry.get_for_user(self.request.user)
+        rendered_widgets = []
+        for widget in widgets:
+            widget_ctx = {
+                "widget": widget,
+                "request": self.request,
+                **widget.get_context(self.request.user),
+            }
+            rendered_widgets.append(
+                {
+                    "key": widget.key,
+                    "title": str(widget.title),
+                    "col_span": widget.col_span,
+                    "html": render_to_string(
+                        widget.template_name, widget_ctx, request=self.request
+                    ),
+                }
+            )
+        context["rendered_widgets"] = rendered_widgets
         context["registered_menu_count"] = len(menu_registry.all_items())
-        context["registered_widget_count"] = len(dashboard_registry.get_for_user(self.request.user))
+        context["registered_widget_count"] = len(rendered_widgets)
         return context
 
 

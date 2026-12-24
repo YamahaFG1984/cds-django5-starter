@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M7 · 操作审计日志与可插拔工作台 — CDS Django 5 Starter</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="m07-audit-dashboard">
+<div id="app">
+<aside id="sidebar"></aside>
+<main>
+
+<span class="chapter-eyebrow">实战闭环 · M7 · v0.8.0-audit-dashboard</span>
+<h1>M7：显式操作审计日志、JSON Diff 对比与可插拔工作台</h1>
+<p class="lede">
+  本里程碑落地只读操作审计中心 <code>apps.audit</code>，在 RBAC 与 Sysconfig 服务层显式接入带自动脱敏的字段级 JSON Diff，
+  并正式激活 <code>DashboardWidgetRegistry</code>——让首页工作台完全由各模块通过 <code>widgets.py</code> 按权限动态拼装。
+</p>
+
+<div class="goals">
+  <h4>本里程碑交付与学习目标</h4>
+  <ul>
+    <li>落实 ADR-009：通过 <code>record_audit()</code> 显式记录业务动作与 Diff，拒绝隐式全局 Signal 魔法</li>
+    <li>体验 <code>contextvars</code> 的优雅解耦：Service 不传 <code>HttpRequest</code>，却能自动捕获 IP、User-Agent 与 <code>request_id</code></li>
+    <li>掌握审计日志双重防泄露与不可篡改设计：敏感键自动脱敏（<code>••••••</code>）、<code>default_permissions = ("view",)</code>、无编辑删除路由</li>
+    <li>掌握 <code>DashboardWidgetRegistry</code>：各模块编写 <code>widgets.py</code> 即自动上屏，且按用户权限严格隔离</li>
+  </ul>
+</div>
+
+<div id="chapter-toc"></div>
+
+<h2 id="deliverables">1. 本步核心文件清单</h2>
+
+<div class="tw">
+<table>
+  <thead>
+    <tr>
+      <th>文件</th>
+      <th>职责与工程亮点</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>apps/audit/models.py</code></td>
+      <td><code>AuditLog</code>（<code>actor</code> SET_NULL + <code>actor_username</code> 快照防删用户丢记录、PostgreSQL JSONB <code>changes</code>、<code>default_permissions = ("view",)</code>）。</td>
+    </tr>
+    <tr>
+      <td><code>apps/audit/services.py</code></td>
+      <td><code>build_changes_diff()</code> + <code>sanitize_changes()</code> + <code>record_audit()</code>：自动识别并脱敏 <code>password/secret/token/api_key</code> 及显式 <code>redact_fields</code>，安全序列化 <code>UUID/Decimal/date</code>。</td>
+    </tr>
+    <tr>
+      <td><code>apps/audit/views.py</code> &amp; <code>templates/audit/</code></td>
+      <td>只读审计日志列表（支持搜索/动作/模块/日期范围筛选/CSV 导出）与 HTMX JSON Diff 对比弹窗（表格对比 Old vs New + 原始 JSON 折叠区）。</td>
+    </tr>
+    <tr>
+      <td><code>apps/rbac/services.py</code> &amp; <code>apps/sysconfig/services.py</code></td>
+      <td>显式接入 <code>record_audit()</code>；重置密码与敏感 <code>SystemSetting</code>（<code>is_secret=True</code>）全程脱敏，绝不落盘明文密钥。</td>
+    </tr>
+    <tr>
+      <td><code>apps/{rbac,sysconfig,audit}/widgets.py</code> &amp; <code>apps/ui/views.py</code></td>
+      <td>三大底座模块自注册工作台卡片；<code>HomeView</code> 动态发现并按 <code>widget.permission</code> 过滤渲染。</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="audit-usage">2. 在未来业务服务中接入审计只需 4 行</h2>
+
+<div class="code" data-lang="python" data-file="业务服务显式记录审计示例">
+<pre>
+from apps.audit.services import build_changes_diff, record_audit
+
+record_audit(
+    actor=actor,
+    action="order.approve",
+    target=order,
+    changes=build_changes_diff({"status": "pending"}, {"status": "approved"}),
+)
+# ip_address / user_agent / request_id 自动从 contextvars 注入，无需传入 request！
+</pre>
+</div>
+
+<h2 id="dashboard">3. 零入侵可插拔工作台（<code>widgets.py</code>）</h2>
+
+<p>
+  和 <code>menus.py</code> 一样，<code>CoreConfig.ready()</code> 会在启动时自动扫描每个已安装 App 的 <code>widgets.py</code>。
+  新业务模块只需注册一个 <code>DashboardWidget</code>（含 <code>template_name</code>、<code>get_context(user)</code>、<code>permission</code> 与 <code>col_span</code>），
+  工作台首页 <code>HomeView</code> 无需修改一行代码即可按权限呈现该业务指标卡片。
+</p>
+
+<h2 id="verify">4. 验证命令与结果</h2>
+
+<div class="code" data-lang="bash" data-file="M7 迁移与全量验证">
+<pre>
+uv run python manage.py migrate
+make css
+make check &amp;&amp; uv run pytest --cov=apps --cov-report=term-missing
+</pre>
+</div>
+
+<ul>
+  <li><strong>数据库迁移</strong>：<code>audit.0001_initial</code> 在 PostgreSQL 17 干净应用（仅生成 <code>view_auditlog</code> 权限）。</li>
+  <li><strong>自动化测试</strong>：<code>58 passed in 1.19s</code>（0 warnings），<code>apps/</code> 总覆盖率 <strong>87%</strong>。</li>
+  <li><strong>安全核验</strong>：验证了用户被删后 <code>actor_username</code> 快照不丢、密码重置与 <code>is_secret=True</code> 系统配置不泄露明文、Django Admin 禁增删改，以及工作台卡片严格按权限隔离。</li>
+</ul>
+
+<div class="exercise">
+  <h3>动手体验 M7 审计与工作台</h3>
+  <ol>
+    <li>用超管登录 <code>http://127.0.0.1:8000/</code>，首页工作台已自动呈现「账号与角色概览」「字典与配置中心」「近期操作审计」三张卡片。</li>
+    <li>去「角色管理」或「系统配置」做一次修改，再进入「系统管理 → 审计日志」，点击「查看 Diff」观察字段级变更前后对比与链路 <code>Request ID</code>。</li>
+    <li>审查本里程碑改动：<code>git diff v0.7.0-sysconfig..v0.8.0-audit-dashboard</code>。</li>
+  </ol>
+</div>
+
+<div id="pager"></div>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>
