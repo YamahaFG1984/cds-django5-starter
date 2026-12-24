@@ -29,8 +29,18 @@
 - 根目录入口：[AGENTS.md](AGENTS.md)（单一事实源）与 [CLAUDE.md](CLAUDE.md)（引用 `@AGENTS.md`）
 - 高密度 Markdown 规格：[docs/spec/01-prd.md](docs/spec/01-prd.md) · [02-architecture.md](docs/spec/02-architecture.md) · [03-adrs.md](docs/spec/03-adrs.md) · [04-roadmap.md](docs/spec/04-roadmap.md)
 
+## 快速启动
+
+```bash
+cp .env.example .env       # 可选：自定义本地环境变量
+make up                    # 启动 PostgreSQL 17 + Redis 7 容器
+make sync                  # uv 自动拉取 Python 3.12 并同步依赖
+make check && make test    # 运行 Ruff + Django check + pytest
+make dev                   # 启动本地开发服务（/healthz · /readyz）
+```
+
 ## 当前进度
 
 - [x] **M0** (`v0.1.0-docs`) — 文档先行、GitHub Pages 暖纸静态站与 AI 交叉审查上下文层
-- [ ] **M1** (`v0.2.0-bootstrap`) — Two Scoops 工程骨架与 PG17 / Redis7 容器基建
+- [x] **M1** (`v0.2.0-bootstrap`) — Two Scoops 工程骨架与 PG17 / Redis7 容器基建
 - [ ] **M2–M9** — 详见 `docs/pm-roadmap.html` 与 `docs/spec/04-roadmap.md`

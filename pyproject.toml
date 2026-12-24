@@ -1,0 +1,55 @@
+[project]
+name = "cds-django5-starter"
+version = "0.2.0"
+description = "Zero-invasion general-purpose admin/backoffice starter scaffold built with Django 5.2 LTS + HAT stack."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "argon2-cffi>=23.1,<26",
+    "django>=5.2,<5.3",
+    "django-environ>=0.12,<1",
+    "django-htmx>=1.21,<2",
+    "gunicorn>=23.0,<25",
+    "psycopg[binary]>=3.2,<4",
+    "redis[hiredis]>=5.2,<7",
+    "whitenoise>=6.8,<7",
+]
+
+[dependency-groups]
+dev = [
+    "django-debug-toolbar>=5.0,<7",
+    "factory-boy>=3.3,<4",
+    "pytest>=8.3,<10",
+    "pytest-cov>=6.0,<8",
+    "pytest-django>=4.9,<5",
+    "ruff>=0.9,<1",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "DJ"]
+ignore = ["DJ001"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["tests.py", "test_*.py", "*_tests.py"]
+addopts = "--reuse-db --strict-markers"
+testpaths = ["tests", "apps"]
+
+[tool.coverage.run]
+branch = true
+omit = [
+    "*/migrations/*",
+    "*/tests/*",
+    "manage.py",
+    "config/wsgi.py",
+    "config/asgi.py",
+]

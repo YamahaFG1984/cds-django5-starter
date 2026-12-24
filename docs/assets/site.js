@@ -47,7 +47,7 @@
 
     /* 第四部分 · 实战迭代与学习手册（每完成一个 Milestone 解锁一篇） */
     {
-      id: 'm01-bootstrap', code: 'M1', file: 'm01-bootstrap.html', pending: true,
+      id: 'm01-bootstrap', code: 'M1', file: 'm01-bootstrap.html',
       t: '工程骨架与容器基建',
       d: 'v0.2.0-bootstrap · uv + Django 5.2 + PG17/Redis7 + 健康探针',
       part: '实战闭环 · 学习手册'

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M1 · 工程骨架与容器基建 — CDS Django 5 Starter</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="m01-bootstrap">
+<div id="app">
+<aside id="sidebar"></aside>
+<main>
+
+<span class="chapter-eyebrow">实战闭环 · M1 · v0.2.0-bootstrap</span>
+<h1>M1：Two Scoops 工程骨架与 PG17 / Redis 7 基建</h1>
+<p class="lede">
+  在写第一行业务模型之前，先把项目的「地基」浇筑牢固：<code>uv</code> 托管 Python 3.12、Django 5.2 LTS、
+  Two Scoops 四环境配置拆分、Docker Compose 基础设施、双健康探针以及自动化质量门禁。
+</p>
+
+<div class="goals">
+  <h4>本里程碑交付与学习目标</h4>
+  <ul>
+    <li>掌握 <code>uv</code> + <code>pyproject.toml</code> + <code>uv.lock</code> 现代 Python 依赖与版本托管方式</li>
+    <li>理解《Two Scoops of Django》分环境配置架构（<code>base / local / test / production</code>）与 12-Factor 原则</li>
+    <li>落地 Day-1 底层防返工配置：<code>USE_TZ=True</code>、<code>STORAGES</code>、Argon2、Django 5 原生 <code>RedisCache</code></li>
+    <li>区分容器存活探针 <code>/healthz</code> 与就绪探针 <code>/readyz</code> 的工程语义与防信息泄露写法</li>
+  </ul>
+</div>
+
+<div id="chapter-toc"></div>
+
+<h2 id="deliverables">1. 本步核心文件清单</h2>
+
+<div class="tw">
+<table>
+  <thead>
+    <tr>
+      <th>文件</th>
+      <th>职责与设计亮点</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>pyproject.toml</code> &amp; <code>uv.lock</code></td>
+      <td>锁定 Python 3.12 + Django 5.2.20 LTS + <code>psycopg 3</code> + <code>redis[hiredis]</code> + <code>argon2-cffi</code>；内置 <code>ruff</code>（含 <code>DJ</code> Django 专项规则）与 <code>pytest-django</code> 配置。</td>
+    </tr>
+    <tr>
+      <td><code>compose.yml</code></td>
+      <td>声明 <code>postgres:17-alpine</code> 与 <code>redis:7-alpine</code>（开启 AOF 持久化），均内置 Docker <code>healthcheck</code> 与命名卷。</td>
+    </tr>
+    <tr>
+      <td><code>config/settings/{base,local,test,production}.py</code></td>
+      <td>彻底隔离开发/测试/生产环境：<code>base.py</code> 放共性 12-Factor 配置；<code>production.py</code> 强制校验强 <code>SECRET_KEY</code> 与 HTTPS/HSTS 安全头，通过 <code>manage.py check --deploy</code> 零告警。</td>
+    </tr>
+    <tr>
+      <td><code>config/health.py</code></td>
+      <td>提供 <code>/healthz</code>（纯进程存活）与 <code>/readyz</code>（实测 PG <code>SELECT 1</code> 与 Redis 读写，带超时保护且异常时不泄露凭证）。</td>
+    </tr>
+    <tr>
+      <td><code>tests/test_health.py</code> &amp; <code>test_settings.py</code></td>
+      <td>9 项自动化测试覆盖探针正常/异常 503 路径与全部 Day-1 安全/配置红线（<code>config/health.py</code> 覆盖率 100%）。</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="split-settings">2. Two Scoops 分环境配置的关键细节</h2>
+
+<p>很多项目只有一个 <code>settings.py</code>，满屏 <code>if DEBUG:</code> 分支，一不小心就会把开发密钥带进生产。我们采用显式模块拆分，并在关键入口做好默认兜底：</p>
+
+<ul>
+  <li><strong><code>manage.py</code> 默认指向 <code>config.settings.local</code></strong>：本地敲 <code>uv run python manage.py runserver</code> 零心智负担。</li>
+  <li><strong><code>config/wsgi.py</code> 与 <code>asgi.py</code> 默认指向 <code>config.settings.production</code></strong>：即使运维忘记配环境变量，Gunicorn 也绝不会以 <code>DEBUG=True</code> 误跑上线，而是因缺少生产 <code>SECRET_KEY</code> 立即快速失败（Fail-Fast）。</li>
+  <li><strong><code>config/settings/test.py</code> 仍然使用真实的 PostgreSQL 17</strong>（不降级到 SQLite），保证后续 JSONB、索引、<code>UniqueConstraint</code> 与生产完全一致；同时切换 <code>MD5PasswordHasher</code> 与 <code>LocMemCache</code>，让测试毫秒级跑完。</li>
+</ul>
+
+<div class="code" data-lang="python" data-file="config/settings/base.py（连接健康检查与超时保护）">
+<pre>
+DATABASES = {
+    "default": env.db(
+        "DATABASE_URL",
+        default="postgres://cds:cds_dev_password@127.0.0.1:5432/cds_starter",
+    ),
+}
+DATABASES["default"]["CONN_MAX_AGE"] = env("DJANGO_CONN_MAX_AGE")
+DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
+DATABASES["default"].setdefault("OPTIONS", {})
+DATABASES["default"]["OPTIONS"].setdefault("connect_timeout", 3)
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": REDIS_URL,
+        "KEY_PREFIX": "cds",
+        "TIMEOUT": 300,
+        "OPTIONS": {
+            "socket_connect_timeout": 2,
+            "socket_timeout": 2,
+        },
+    }
+}
+</pre>
+</div>
+
+<div class="box key">
+  <div class="t">&#9733; 为什么一定要在 Day-1 配超时与 CONN_HEALTH_CHECKS？</div>
+  <p>
+    开启长连接 <code>CONN_MAX_AGE=60</code> 时，若不配 Django 5 的 <code>CONN_HEALTH_CHECKS=True</code>，数据库重启后旧连接会直接报 500；
+    而 Redis 不配 <code>socket_timeout=2</code> 时，一旦 Redis 故障，<code>/readyz</code> 和业务请求可能卡死几十秒拖垮整个 Gunicorn Worker 池。
+  </p>
+</div>
+
+<h2 id="health">3. 为什么要拆分 /healthz 与 /readyz？</h2>
+
+<div class="vs">
+  <div class="old">
+    <div class="h">反模式：只有一个 /health 既查存活又查数据库</div>
+    <div class="b">
+      <p>当 PostgreSQL 短暂抖动 3 秒时，Kubernetes / Docker 存活探针失败后会把所有应用容器全部杀掉重启，进而引发重启风暴和连接雪崩。</p>
+    </div>
+  </div>
+  <div class="new">
+    <div class="h">最佳实践：/healthz（Liveness）与 /readyz（Readiness）分离</div>
+    <div class="b">
+      <ul>
+        <li><code>/healthz</code> 零外部依赖，只确认 Python 进程没死锁；</li>
+        <li><code>/readyz</code> 实测 PG + Redis，故障时返回 <code>503</code> 让负载均衡摘流而不杀进程，且响应体绝不泄露异常堆栈或连接密码。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="box note">
+  <div class="t">&#9432; 刻意留白：为何 M1 暂不对开发库执行 migrate？</div>
+  <p>
+    按照 Two Scoops 原则，自定义用户模型 <code>AUTH_USER_MODEL = "accounts.User"</code> 将在 <strong>M3</strong> 落地。
+    在自定义 User 模型就绪前不往开发主库写入 <code>auth_user</code> 表（<code>pytest</code> 会自动在独立测试库创建与销毁表），
+    可以让你体验真正干净的“Day-1 自定义 User 首次迁移”。
+  </p>
+</div>
+
+<h2 id="verify">4. 验证命令与结果</h2>
+
+<div class="code" data-lang="bash" data-file="M1 质量门禁验证命令">
+<pre>
+docker compose up -d --wait
+uv sync
+uv run ruff check . &amp;&amp; uv run ruff format --check .
+uv run python manage.py check
+uv run pytest --cov=config --cov-report=term-missing
+</pre>
+</div>
+
+<ul>
+  <li><strong>静态检查</strong>：<code>ruff check</code> &amp; <code>ruff format --check</code> 全部通过；<code>manage.py check</code> 零告警。</li>
+  <li><strong>自动化测试</strong>：<code>9 passed in 0.14s</code>（0 warnings），<code>config/health.py</code> 覆盖率 100%。</li>
+  <li><strong>实连冒烟</strong>：连接真实 Docker PostgreSQL 17 + Redis 7，<code>/readyz</code> 返回 <code>200 {"status": "ready", "checks": {"database": "ok", "cache": "ok"}}</code>。</li>
+  <li><strong>生产安全预检</strong>：<code>DJANGO_SETTINGS_MODULE=config.settings.production manage.py check --deploy</code> 零安全告警。</li>
+</ul>
+
+<div class="exercise">
+  <h3>动手复习与交叉审查命令</h3>
+  <ol>
+    <li>查看本里程碑全部代码变更：<code>git diff v0.1.0-docs..v0.2.0-bootstrap</code></li>
+    <li>尝试临时停掉 Redis（<code>docker compose stop redis</code>），再访问 <code>/readyz</code> 观察 <code>503 degraded</code> 响应与 2 秒超时保护，随后 <code>docker compose start redis</code> 恢复。</li>
+    <li>运行 <code>make check &amp;&amp; make test</code> 熟悉统一的 Makefile 门禁命令。</li>
+  </ol>
+</div>
+
+<div id="pager"></div>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>
