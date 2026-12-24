@@ -35,12 +35,14 @@
 cp .env.example .env       # 可选：自定义本地环境变量
 make up                    # 启动 PostgreSQL 17 + Redis 7 容器
 make sync                  # uv 自动拉取 Python 3.12 并同步依赖
-make check && make test    # 运行 Ruff + Django check + pytest
-make dev                   # 启动本地开发服务（/healthz · /readyz）
+make css                   # 编译 Tailwind v4 + DaisyUI v5 并同步离线 HTMX/Alpine
+make check && make test    # 运行 Ruff + Django check + pytest（含 AST 架构边界测试）
+make dev                   # 启动本地开发服务（http://127.0.0.1:8000/）
 ```
 
 ## 当前进度
 
 - [x] **M0** (`v0.1.0-docs`) — 文档先行、GitHub Pages 暖纸静态站与 AI 交叉审查上下文层
 - [x] **M1** (`v0.2.0-bootstrap`) — Two Scoops 工程骨架与 PG17 / Redis7 容器基建
-- [ ] **M2–M9** — 详见 `docs/pm-roadmap.html` 与 `docs/spec/04-roadmap.md`
+- [x] **M2** (`v0.3.0-core-ui`) — `apps.core` 零入侵内核、AST 架构守卫与 HAT 布局壳
+- [ ] **M3–M9** — 详见 `docs/pm-roadmap.html` 与 `docs/spec/04-roadmap.md`

@@ -1,0 +1,75 @@
+"""Integration tests for the M2 DaisyUI + HTMX + Alpine admin shell."""
+
+import json
+from pathlib import Path
+
+from django.conf import settings
+from django.urls import reverse
+
+
+def test_home_renders_admin_shell_with_autodiscovered_menu_and_csrf(client):
+    response = client.get(reverse("ui:home"))
+    html = response.content.decode()
+
+    assert response.status_code == 200
+    assert "X-Request-ID" in response
+    assert "CDS Starter" in html
+    assert "系统概览" in html
+    assert "X-CSRFToken" in html
+    assert "static/css/app.css" in html
+    assert "static/vendor/htmx.min.js" in html
+    assert "static/vendor/alpine.min.js" in html
+
+
+def test_home_htmx_request_returns_partial_without_layout_shell(client):
+    response = client.get(reverse("ui:home"), HTTP_HX_REQUEST="true")
+    html = response.content.decode()
+
+    assert response.status_code == 200
+    assert "<!doctype html>" not in html.lower()
+    assert "测试 HX-Trigger Toast" in html
+
+
+def test_preview_toast_and_modal_htmx_protocol(client):
+    toast_resp = client.post(
+        reverse("ui:preview_toast"),
+        {"level": "success"},
+        HTTP_HX_REQUEST="true",
+    )
+    assert toast_resp.status_code == 204
+    trigger = json.loads(toast_resp["HX-Trigger"])
+    assert trigger["showToast"]["level"] == "success"
+
+    modal_get = client.get(reverse("ui:preview_modal"), HTTP_HX_REQUEST="true")
+    assert modal_get.status_code == 200
+    assert "HTMX 全局弹窗协议演示" in modal_get.content.decode()
+
+    modal_post = client.post(reverse("ui:preview_modal"), HTTP_HX_REQUEST="true")
+    assert modal_post.status_code == 204
+    modal_trigger = json.loads(modal_post["HX-Trigger"])
+    assert modal_trigger["closeModal"] is True
+    assert modal_trigger["showToast"]["level"] == "success"
+
+
+def test_404_handler_renders_daisyui_page_for_browser_and_toast_for_htmx(client):
+    full_resp = client.get("/this-route-does-not-exist/")
+    assert full_resp.status_code == 404
+    assert "请求的页面不存在" in full_resp.content.decode()
+
+    htmx_resp = client.get("/this-route-does-not-exist/", HTTP_HX_REQUEST="true")
+    assert htmx_resp.status_code == 404
+    assert htmx_resp["HX-Reswap"] == "none"
+    assert json.loads(htmx_resp["HX-Trigger"])["showToast"]["level"] == "warning"
+
+
+def test_vendored_static_assets_exist_for_offline_deployment():
+    static_dir = Path(settings.BASE_DIR) / "static"
+    for rel in (
+        "css/app.css",
+        "js/app.js",
+        "vendor/htmx.min.js",
+        "vendor/alpine.min.js",
+    ):
+        asset = static_dir / rel
+        assert asset.exists(), f"Missing static asset: {asset}"
+        assert asset.stat().st_size > 500, f"Static asset unexpectedly empty: {asset}"

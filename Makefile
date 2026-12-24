@@ -1,4 +1,4 @@
-.PHONY: up down ps sync dev migrate makemigrations shell lint format check test cov docs-check
+.PHONY: up down ps sync dev migrate makemigrations shell lint format check test arch-test cov css css-watch docs-check
 
 up: ## Start PostgreSQL 17 and Redis 7 containers
 	docker compose up -d
@@ -38,8 +38,17 @@ check: lint ## Run full static + Django system checks
 test: ## Run pytest test suite
 	uv run pytest
 
+arch-test: ## Run AST architecture boundary guardrails
+	uv run pytest tests/test_architecture.py
+
 cov: ## Run pytest with coverage report
 	uv run pytest --cov=config --cov=apps --cov-report=term-missing
+
+css: ## Build Tailwind CSS v4 + DaisyUI v5 and sync vendored HTMX/Alpine
+	cd frontend && npm run build
+
+css-watch: ## Watch Tailwind CSS v4 changes during development
+	cd frontend && npm run watch:css
 
 docs-check: ## Validate static docs syntax and links
 	node --check docs/assets/site.js

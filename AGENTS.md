@@ -8,7 +8,7 @@
 
 - **Name**: `cds-django5-starter`
 - **Goal**: Production-ready, **zero-invasion** general-purpose admin/backoffice starter scaffold built with **Django 5.2 LTS + PostgreSQL 17 + Redis 7 + HAT stack (HTMX 2 + Alpine.js 3 + Tailwind CSS v4 + DaisyUI v5)** following *Two Scoops of Django* principles.
-- **Current Milestone**: `M1` (`v0.2.0-bootstrap` — Two Scoops skeleton, PG17/Redis7 Docker Compose, health probes, and Ruff/Pytest baseline complete; `apps.core` + HAT UI shell starts in `M2`).
+- **Current Milestone**: `M2` (`v0.3.0-core-ui` — `apps.core` zero-invasion kernel, AST architecture boundary tests, and Tailwind v4 + DaisyUI v5 + vendored HTMX/Alpine admin shell complete; `apps.accounts` starts in `M3`).
 
 ## 2. Non-Negotiable Architecture Red Lines
 

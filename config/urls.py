@@ -10,6 +10,7 @@ urlpatterns = [
     path("healthz", healthz, name="healthz"),
     path("readyz", readyz, name="readyz"),
     path(settings.ADMIN_URL, admin.site.urls),
+    path("", include("apps.ui.urls")),
 ]
 
 if settings.DEBUG and "debug_toolbar" in settings.INSTALLED_APPS:
@@ -17,3 +18,7 @@ if settings.DEBUG and "debug_toolbar" in settings.INSTALLED_APPS:
         path("__debug__/", include("debug_toolbar.urls")),
         *urlpatterns,
     ]
+
+handler403 = "apps.core.views.error_403"
+handler404 = "apps.core.views.error_404"
+handler500 = "apps.core.views.error_500"

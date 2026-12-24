@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M2 · 零入侵内核与 HAT 布局壳 — CDS Django 5 Starter</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="m02-core-ui">
+<div id="app">
+<aside id="sidebar"></aside>
+<main>
+
+<span class="chapter-eyebrow">实战闭环 · M2 · v0.3.0-core-ui</span>
+<h1>M2：零入侵内核、AST 架构守卫与 HAT 布局壳</h1>
+<p class="lede">
+  这是整个脚手架最核心的「骨架与护栏」里程碑：我们把零入侵插件注册中心、<code>contextvars</code> 请求上下文、
+  Django 5 安全上传、HTMX 异常降级协议、AST 静态依赖守卫，以及本地编译的 Tailwind v4 + DaisyUI v5 后台布局壳一次落地。
+</p>
+
+<div class="goals">
+  <h4>本里程碑交付与学习目标</h4>
+  <ul>
+    <li>掌握 <code>autodiscover_modules("menus")</code> 如何实现“不改核心模板即可动态挂载侧边栏菜单”</li>
+    <li>理解 Python 标准库 <code>contextvars</code> 在中间件 <code>try ... finally: reset()</code> 中的防污染写法</li>
+    <li>落地可执行的架构约束：用 Python <code>ast</code> 自动拦截核心层反向 <code>import</code> 与 <code>services.py</code> 耦合 <code>HttpRequest</code></li>
+    <li>避开两个经典 HAT 实战坑：<strong>中文 <code>HX-Trigger</code> RFC-2047 编码坑</strong> 与 <strong>Alpine 驼峰事件名 <code>.camel</code> 修饰符</strong></li>
+  </ul>
+</div>
+
+<div id="chapter-toc"></div>
+
+<h2 id="deliverables">1. 本步核心文件清单</h2>
+
+<div class="tw">
+<table>
+  <thead>
+    <tr>
+      <th>模块 / 文件</th>
+      <th>职责与关键实现</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>apps/core/models.py</code></td>
+      <td>4 个严格 Opt-in 抽象基类：<code>TimeStampedModel</code>、<code>UUIDModel</code>、<code>PublicIDModel</code>、<code>SoftDeleteModel</code>（含 <code>SoftDeleteManager</code> / <code>AllObjectsManager</code>）。</td>
+    </tr>
+    <tr>
+      <td><code>apps/core/registry.py</code></td>
+      <td>线程安全、幂等的 <code>MenuRegistry</code> 与 <code>DashboardWidgetRegistry</code>，支持按 <code>user.has_perm()</code> 过滤、分组排序、当前路径高亮与徽章回调。</td>
+    </tr>
+    <tr>
+      <td><code>apps/core/context.py</code></td>
+      <td><code>RequestContextMiddleware</code>：校验/生成 <code>X-Request-ID</code>，提取 IP/UA 写入 <code>ContextVar</code>，并在 <code>finally</code> 中强制 <code>reset</code> 防止跨请求串号。</td>
+    </tr>
+    <tr>
+      <td><code>apps/core/storage.py</code></td>
+      <td><code>@deconstructible</code> 序列化友好的 <code>FileExtensionAndSizeValidator</code> 与 <code>hashed_upload_to()</code>（按 <code>prefix/YYYY/MM/uuid.ext</code> 防路径穿越与中文文件名乱码）。</td>
+    </tr>
+    <tr>
+      <td><code>apps/core/htmx.py</code> &amp; <code>views.py</code></td>
+      <td><code>HTMXTemplateMixin</code>、<code>add_hx_trigger</code>、<code>HTMXErrorHandlingMiddleware</code>（401 登录跳转转 <code>HX-Redirect</code>；403/404/500 转 <code>HX-Reswap: none + showToast</code>）与自定义 403/404/500 处理器。</td>
+    </tr>
+    <tr>
+      <td><code>apps/ui/</code> &amp; <code>templates/</code></td>
+      <td>响应式可折叠侧栏壳（零硬编码业务菜单）、多主题切换、离线 SVG 图标标签 <code>{% ui_icon %}</code>、全局 Toast 与 <code>&lt;dialog id="global-modal"&gt;</code>。</td>
+    </tr>
+    <tr>
+      <td><code>frontend/</code> &amp; <code>static/</code></td>
+      <td>Tailwind CSS v4.3.5 + DaisyUI 5.8.3 CSS-first 编译至 <code>static/css/app.css</code>（57 KB）；本地离线托管 <code>htmx.min.js</code>（51 KB）与 <code>alpine.min.js</code>（55 KB）。</td>
+    </tr>
+    <tr>
+      <td><code>tests/test_architecture.py</code></td>
+      <td>基于 Python <code>ast</code> 的可执行架构边界守卫（含自检测试防止扫描器失效）。</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="pitfalls">2. 本步两个值得记住的 HAT 实战避坑点</h2>
+
+<h3>避坑 1：中文 <code>HX-Trigger</code> 响应头与 Django RFC-2047 自动编码</h3>
+
+<div class="box warn">
+  <div class="t">&#9888; 真实测试捕获的隐藏 Bug</div>
+  <p>
+    如果在 <code>add_hx_trigger()</code> 中写 <code>json.dumps(events, ensure_ascii=False)</code>，
+    一旦 Toast 消息包含中文（如 <code>"保存成功"</code>），Django 在构造 HTTP Header 时为了符合 RFC 7230 纯 ASCII 规范，
+    会自动把整个 <code>HX-Trigger</code> 编码成 <code>=?utf-8?b?...?=</code>，导致浏览器端 HTMX 执行 <code>JSON.parse()</code> 直接失败！
+  </p>
+</div>
+
+<div class="code" data-lang="python" data-file="apps/core/htmx.py（正确写法）">
+<pre>
+events[event_name] = payload
+# 必须保持 ensure_ascii=True（输出 \uXXXX 纯 ASCII JSON），
+# 防止 Django 对响应头做 RFC-2047 编码；浏览器 JSON.parse() 会自动还原中文。
+response["HX-Trigger"] = json.dumps(events, ensure_ascii=True)
+</pre>
+</div>
+
+<h3>避坑 2：Alpine.js 监听驼峰命名 DOM 事件必须加 <code>.camel</code></h3>
+
+<p>
+  HTMX 解析 <code>HX-Trigger: {"showToast": {...}}</code> 后派发的原生浏览器事件名是驼峰 <code>showToast</code>，
+  而 HTML 属性大小写不敏感。若直接写 <code>@show-toast.window</code>，Alpine 只会监听 <code>show-toast</code> 而错过事件；
+  必须加上 Alpine v3 的 <code>.camel</code> 修饰符：<code>@show-toast.camel.window="push($event.detail)"</code>。
+</p>
+
+<h2 id="ast-guard">3. 可执行的 AST 架构边界测试</h2>
+
+<p>
+  与其在 Code Review 里一遍遍口头提醒“核心层别 import 业务层”、“<code>services.py</code> 别传 <code>request</code>”，
+  不如直接用 Python 标准库 <code>ast</code> 写进 <code>pytest</code> 自动化门禁：
+</p>
+
+<div class="code" data-lang="bash" data-file="随时单独运行架构边界测试">
+<pre>
+make arch-test
+# 等价于：uv run pytest tests/test_architecture.py
+</pre>
+</div>
+
+<ul>
+  <li><strong>规则 1</strong>：平台底座（<code>core / ui / accounts / rbac / sysconfig / audit</code>）禁止 import 任何非平台业务模块。</li>
+  <li><strong>规则 2</strong>：Level 0 内核 <code>apps.core</code> 禁止反向 import <code>apps.ui</code> 等上层平台模块。</li>
+  <li><strong>规则 3</strong>：所有 <code>apps/*/services.py</code> 禁止导入 <code>HttpRequest</code> 或声明 <code>request</code> 参数，守住未来异步队列与 API 扩展缝。</li>
+</ul>
+
+<h2 id="verify">4. 验证命令与结果</h2>
+
+<div class="code" data-lang="bash" data-file="M2 完整质量门禁">
+<pre>
+make css
+node --check static/js/app.js
+make check &amp;&amp; make test
+</pre>
+</div>
+
+<ul>
+  <li><strong>前端构建</strong>：<code>tailwindcss v4.3.5 + daisyUI 5.8.3</code> 85ms 编译通过，离线产物 <code>app.css</code> / <code>htmx.min.js</code> / <code>alpine.min.js</code> 齐全，0 npm vulnerabilities。</li>
+  <li><strong>自动化测试</strong>：<code>25 passed in 0.23s</code>（0 warnings），覆盖率 <code>apps/core</code> 80%–100%、<code>apps/ui</code> 94%–100%。</li>
+  <li><strong>代码质量</strong>：<code>ruff check</code> &amp; <code>ruff format --check</code> &amp; <code>manage.py check</code> 全部零告警。</li>
+</ul>
+
+<div class="exercise">
+  <h3>动手体验 M2 后台壳</h3>
+  <ol>
+    <li>运行 <code>make dev</code>，浏览器打开 <code>http://127.0.0.1:8000/</code>。</li>
+    <li>点击右上角主题下拉菜单切换 <strong>Light / Dark / Corporate / Cupcake / Dim</strong>，刷新页面确认主题持久化且无闪白。</li>
+    <li>点击页面上的「测试 HX-Trigger Toast」与「测试 HTMX 全局弹窗」，在 DevTools Network 面板观察 <code>HX-Trigger</code> 与 <code>X-Request-ID</code> 响应头。</li>
+    <li>审查本里程碑完整改动：<code>git diff v0.2.0-bootstrap..v0.3.0-core-ui</code>。</li>
+  </ol>
+</div>
+
+<div id="pager"></div>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

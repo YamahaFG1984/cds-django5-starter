@@ -1,0 +1,18 @@
+{
+  "name": "cds-django5-starter-frontend",
+  "private": true,
+  "description": "Tailwind CSS v4 + DaisyUI v5 CLI build pipeline & offline vendor sync (ADR-004)",
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/app.css -o ../static/css/app.css --minify",
+    "watch:css": "tailwindcss -i ./src/app.css -o ../static/css/app.css --watch",
+    "sync:vendor": "mkdir -p ../static/vendor && cp node_modules/htmx.org/dist/htmx.min.js ../static/vendor/htmx.min.js && cp node_modules/alpinejs/dist/cdn.min.js ../static/vendor/alpine.min.js",
+    "build": "npm run sync:vendor && npm run build:css"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.1.0",
+    "alpinejs": "^3.14.9",
+    "daisyui": "^5.0.0",
+    "htmx.org": "^2.0.4",
+    "tailwindcss": "^4.1.0"
+  }
+}

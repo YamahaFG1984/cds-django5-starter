@@ -1,0 +1,140 @@
+{% extends "layouts/base.html" %}
+{% load ui_icons %}
+
+{% block body %}
+<div class="min-h-screen flex" x-data="adminShell()">
+  {# Mobile Drawer Backdrop #}
+  <div
+    x-cloak
+    x-show="mobileOpen"
+    x-transition.opacity
+    class="fixed inset-0 bg-neutral/50 z-30 lg:hidden"
+    @click="mobileOpen = false"
+  ></div>
+
+  {# Sidebar (Zero-invasion: populated exclusively by MenuRegistry) #}
+  <aside
+    class="fixed lg:sticky top-0 left-0 z-40 h-dvh bg-base-100 border-r border-base-300 flex flex-col transition-all duration-200"
+    :class="[
+      mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
+      collapsed ? 'lg:w-20' : 'w-64'
+    ]"
+  >
+    <div class="h-16 px-4 flex items-center justify-between border-b border-base-300 shrink-0">
+      <a href="{% url 'ui:home' %}" class="flex items-center gap-2.5 font-bold text-base truncate">
+        <span class="w-8 h-8 rounded-lg bg-primary text-primary-content grid place-items-center font-mono text-sm shrink-0">D5</span>
+        <span x-show="!collapsed" class="truncate">CDS Starter</span>
+      </a>
+      <button
+        type="button"
+        class="btn btn-ghost btn-xs hidden lg:inline-flex"
+        @click="toggleSidebar()"
+        title="折叠 / 展开侧边栏"
+        aria-label="折叠或展开侧边栏"
+      >
+        <span x-text="collapsed ? '»' : '«'"></span>
+      </button>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto p-3 space-y-4" aria-label="主导航">
+      {% for group in sidebar_menu_groups %}
+        <div>
+          <div
+            x-show="!collapsed"
+            class="px-3 mb-1.5 text-xs font-semibold uppercase tracking-wider text-base-content/50"
+          >
+            {{ group.label }}
+          </div>
+          <ul class="menu menu-sm p-0 gap-1">
+            {% for item in group.items %}
+              <li>
+                <a
+                  href="{{ item.url }}"
+                  class="{% if item.is_active %}active font-semibold{% endif %} flex items-center gap-2.5"
+                  title="{{ item.label }}"
+                >
+                  {% ui_icon item.icon "w-4 h-4 shrink-0" %}
+                  <span x-show="!collapsed" class="flex-1 truncate">{{ item.label }}</span>
+                  {% if item.badge %}
+                    <span x-show="!collapsed" class="badge badge-xs badge-primary">{{ item.badge }}</span>
+                  {% endif %}
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% empty %}
+        <div class="px-3 py-2 text-xs text-base-content/50">暂无可用菜单</div>
+      {% endfor %}
+    </nav>
+
+    <div class="p-3 border-t border-base-300 text-xs text-base-content/50 shrink-0" x-show="!collapsed">
+      <div>Django 5.2 LTS · HAT Stack</div>
+      {% if current_request_id %}
+        <div class="font-mono truncate mt-0.5" title="Request ID">RID: {{ current_request_id|slice:":12" }}</div>
+      {% endif %}
+    </div>
+  </aside>
+
+  {# Main Content Area #}
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="navbar bg-base-100 border-b border-base-300 sticky top-0 z-20 px-4 gap-2">
+      <div class="flex-none lg:hidden">
+        <button
+          type="button"
+          class="btn btn-ghost btn-square btn-sm"
+          @click="mobileOpen = !mobileOpen"
+          aria-label="打开菜单"
+        >
+          {% ui_icon "menu" "w-5 h-5" %}
+        </button>
+      </div>
+
+      <div class="flex-1 min-w-0">
+        <div class="breadcrumbs text-sm p-0">
+          <ul>
+            <li><a href="{% url 'ui:home' %}">工作台</a></li>
+            {% block breadcrumbs %}{% endblock %}
+          </ul>
+        </div>
+      </div>
+
+      <div class="flex-none flex items-center gap-2">
+        {# DaisyUI Theme Switcher #}
+        <div class="dropdown dropdown-end">
+          <div tabindex="0" role="button" class="btn btn-ghost btn-sm gap-1.5" aria-label="切换主题">
+            {% ui_icon "palette" "w-4 h-4" %}
+            <span class="hidden sm:inline text-xs" x-text="theme"></span>
+          </div>
+          <ul tabindex="0" class="dropdown-content menu bg-base-100 rounded-box z-30 w-44 p-2 shadow-lg border border-base-300">
+            {% for theme_key, theme_label in ui_themes %}
+              <li>
+                <button
+                  type="button"
+                  @click="setTheme('{{ theme_key }}')"
+                  :class="theme === '{{ theme_key }}' ? 'active font-semibold' : ''"
+                >
+                  {{ theme_label }}
+                </button>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        {# User Slot (wired to apps.accounts in M3) #}
+        <div class="badge badge-outline badge-sm font-mono">
+          {% if request.user.is_authenticated %}
+            {{ request.user.username }}
+          {% else %}
+            Guest
+          {% endif %}
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="flex-1 p-4 md:p-6 max-w-7xl w-full mx-auto">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

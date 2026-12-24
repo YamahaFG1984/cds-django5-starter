@@ -1,0 +1,18 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}404 页面不存在 · CDS Django 5 Starter{% endblock %}
+
+{% block body %}
+<main class="min-h-screen grid place-items-center p-6">
+  <div class="card bg-base-100 border border-base-300 shadow-sm max-w-md w-full">
+    <div class="card-body items-center text-center gap-3">
+      <span class="badge badge-warning badge-lg font-mono">404</span>
+      <h1 class="card-title text-xl">请求的页面不存在</h1>
+      <p class="text-sm text-base-content/70">链接可能已失效或对象已被删除，请检查路径后重试。</p>
+      <div class="card-actions mt-2">
+        <a href="{% url 'ui:home' %}" class="btn btn-primary btn-sm">返回工作台</a>
+      </div>
+    </div>
+  </div>
+</main>
+{% endblock %}

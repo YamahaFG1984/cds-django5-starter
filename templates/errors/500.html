@@ -1,0 +1,23 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}500 服务器内部错误 · CDS Django 5 Starter{% endblock %}
+
+{% block body %}
+<main class="min-h-screen grid place-items-center p-6">
+  <div class="card bg-base-100 border border-base-300 shadow-sm max-w-md w-full">
+    <div class="card-body items-center text-center gap-3">
+      <span class="badge badge-error badge-lg font-mono">500</span>
+      <h1 class="card-title text-xl">服务器暂时开小差了</h1>
+      <p class="text-sm text-base-content/70">
+        系统已记录错误详情，请联系管理员并提供以下请求编号以便快速排查：
+      </p>
+      {% if request_id %}
+        <div class="badge badge-neutral font-mono">{{ request_id }}</div>
+      {% endif %}
+      <div class="card-actions mt-2">
+        <a href="/" class="btn btn-primary btn-sm">返回首页</a>
+      </div>
+    </div>
+  </div>
+</main>
+{% endblock %}

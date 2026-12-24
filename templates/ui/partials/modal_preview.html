@@ -1,0 +1,23 @@
+<div class="space-y-4">
+  <h3 class="text-lg font-bold">HTMX 全局弹窗协议演示</h3>
+  <p class="text-sm text-base-content/75">
+    本弹窗内容由服务端通过 HTMX 异步加载到 <code>#global-modal-body</code>，
+    并由 <code>static/js/app.js</code> 监听 <code>htmx:afterSwap</code> 自动打开原生 <code>&lt;dialog&gt;</code>。
+  </p>
+  <form
+    hx-post="{% url 'ui:preview_modal' %}"
+    hx-swap="none"
+    class="modal-action"
+  >
+    <button
+      type="button"
+      class="btn btn-ghost btn-sm"
+      onclick="document.getElementById('global-modal').close()"
+    >
+      取消
+    </button>
+    <button type="submit" class="btn btn-primary btn-sm">
+      提交并关闭（closeModal + showToast）
+    </button>
+  </form>
+</div>

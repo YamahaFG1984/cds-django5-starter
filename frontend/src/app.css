@@ -1,0 +1,12 @@
+@import "tailwindcss";
+@plugin "daisyui" {
+  themes: light --default, dark --prefersdark, corporate, cupcake, dim;
+}
+
+@source "../../templates";
+@source "../../apps";
+
+/* Prevent Alpine x-cloak elements from flashing before hydration */
+[x-cloak] {
+  display: none !important;
+}

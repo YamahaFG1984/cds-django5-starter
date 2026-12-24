@@ -53,7 +53,7 @@
       part: '实战闭环 · 学习手册'
     },
     {
-      id: 'm02-core-ui', code: 'M2', file: 'm02-core-ui.html', pending: true,
+      id: 'm02-core-ui', code: 'M2', file: 'm02-core-ui.html',
       t: '零入侵内核与 HAT 布局壳',
       d: 'v0.3.0-core-ui · Registry、RequestContext、AST 边界测试与 DaisyUI 壳'
     },

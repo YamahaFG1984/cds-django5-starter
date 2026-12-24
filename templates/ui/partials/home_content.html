@@ -1,0 +1,56 @@
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold">系统概览</h1>
+      <p class="text-sm text-base-content/70 mt-1">
+        M2 零入侵内核与 HAT 后台布局壳已就绪：侧栏由 <code>MenuRegistry</code> 自动发现渲染。
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button
+        type="button"
+        class="btn btn-primary btn-sm"
+        hx-post="{% url 'ui:preview_toast' %}"
+        hx-vals='{"level": "success"}'
+        hx-swap="none"
+      >
+        测试 HX-Trigger Toast
+      </button>
+      <button
+        type="button"
+        class="btn btn-outline btn-sm"
+        hx-get="{% url 'ui:preview_modal' %}"
+        hx-target="#global-modal-body"
+        hx-swap="innerHTML"
+      >
+        测试 HTMX 全局弹窗
+      </button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="stats shadow-sm bg-base-100 border border-base-300">
+      <div class="stat">
+        <div class="stat-title">已注册菜单项</div>
+        <div class="stat-value text-primary">{{ registered_menu_count }}</div>
+        <div class="stat-desc">由 MenuRegistry 自动发现</div>
+      </div>
+    </div>
+
+    <div class="stats shadow-sm bg-base-100 border border-base-300">
+      <div class="stat">
+        <div class="stat-title">已注册工作台卡片</div>
+        <div class="stat-value text-secondary">{{ registered_widget_count }}</div>
+        <div class="stat-desc">由 DashboardWidgetRegistry 驱动</div>
+      </div>
+    </div>
+
+    <div class="stats shadow-sm bg-base-100 border border-base-300">
+      <div class="stat">
+        <div class="stat-title">当前链路 ID</div>
+        <div class="stat-value text-lg font-mono truncate">{{ current_request_id|slice:":12" }}</div>
+        <div class="stat-desc">来自 contextvars RequestContext</div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,106 @@
+/* ============================================================================
+   CDS Django 5 Starter · Ephemeral Client UI State (Alpine.js + HTMX Bridge)
+   Boundary rule (AGENTS.md): Alpine handles ONLY client UI state (sidebar,
+   drawer, theme, toast lifecycle, modal open/close). Never build a fetch() API.
+   ============================================================================ */
+(() => {
+  'use strict';
+
+  const THEME_STORAGE_KEY = 'cds-ui-theme';
+  const SIDEBAR_STORAGE_KEY = 'cds-ui-sidebar-collapsed';
+
+  window.adminShell = function adminShell() {
+    return {
+      mobileOpen: false,
+      collapsed: false,
+      theme: 'light',
+
+      init() {
+        try {
+          const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+          if (savedTheme) {
+            this.theme = savedTheme;
+          } else {
+            this.theme = document.documentElement.getAttribute('data-theme') || 'light';
+          }
+          document.documentElement.setAttribute('data-theme', this.theme);
+          this.collapsed = localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1';
+        } catch {
+          this.theme = 'light';
+        }
+      },
+
+      setTheme(nextTheme) {
+        this.theme = nextTheme;
+        document.documentElement.setAttribute('data-theme', nextTheme);
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+        } catch {}
+      },
+
+      toggleSidebar() {
+        this.collapsed = !this.collapsed;
+        try {
+          localStorage.setItem(SIDEBAR_STORAGE_KEY, this.collapsed ? '1' : '0');
+        } catch {}
+      }
+    };
+  };
+
+  window.toastStore = function toastStore() {
+    return {
+      items: [],
+      nextId: 1,
+
+      push(detail) {
+        if (!detail) return;
+        const level = detail.level || 'info';
+        const message = typeof detail === 'string' ? detail : (detail.message || '');
+        if (!message) return;
+
+        const id = this.nextId++;
+        this.items.push({ id, level, message });
+        window.setTimeout(() => this.dismiss(id), 3800);
+      },
+
+      dismiss(id) {
+        this.items = this.items.filter((item) => item.id !== id);
+      },
+
+      alertClass(level) {
+        switch (level) {
+          case 'success': return 'alert-success';
+          case 'warning': return 'alert-warning';
+          case 'error':   return 'alert-error';
+          default:        return 'alert-info';
+        }
+      }
+    };
+  };
+
+  /* HTMX -> Global Modal & Network Error Bridges */
+  document.addEventListener('htmx:afterSwap', (event) => {
+    const target = event.detail && event.detail.target;
+    if (target && target.id === 'global-modal-body') {
+      const dialog = document.getElementById('global-modal');
+      if (dialog && typeof dialog.showModal === 'function' && !dialog.open) {
+        dialog.showModal();
+      }
+    }
+  });
+
+  document.addEventListener('closeModal', () => {
+    const dialog = document.getElementById('global-modal');
+    if (dialog && dialog.open) {
+      dialog.close();
+    }
+    const body = document.getElementById('global-modal-body');
+    if (body) body.innerHTML = '';
+  });
+
+  document.addEventListener('htmx:sendError', () => {
+    window.dispatchEvent(new CustomEvent('showToast', {
+      detail: { level: 'error', message: '网络连接异常，请检查服务是否可达' }
+    }));
+  });
+})();
