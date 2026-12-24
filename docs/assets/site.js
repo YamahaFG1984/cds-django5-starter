@@ -58,9 +58,9 @@
       d: 'v0.3.0-core-ui · Registry、RequestContext、AST 边界测试与 DaisyUI 壳'
     },
     {
-      id: 'm03-accounts', code: 'M3', file: 'm03-accounts.html', pending: true,
+      id: 'm03-accounts', code: 'M3', file: 'm03-accounts.html',
       t: '自定义用户与安全认证',
-      d: 'v0.4.0-accounts · Custom User、Argon2、Redis Session 与登录限流'
+      d: 'v0.4.0-accounts · Custom User、Argon2、Redis 限流与手机验证码预留'
     },
     {
       id: 'm04-rbac', code: 'M4', file: 'm04-rbac.html', pending: true,

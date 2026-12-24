@@ -1,0 +1,66 @@
+<form
+  method="post"
+  action="{% url 'accounts:login_sms' %}"
+  class="space-y-4"
+  x-cloak
+  x-show="tab === 'sms'"
+  x-data="{
+    phone: '{{ sms_form.phone.value|default:''|escapejs }}',
+    countdown: 0,
+    startCooldown() {
+      this.countdown = {{ otp_cooldown_seconds|default:60 }};
+      const timer = setInterval(() => {
+        this.countdown -= 1;
+        if (this.countdown <= 0) clearInterval(timer);
+      }, 1000);
+    }
+  }"
+>
+  {% csrf_token %}
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+  {% if sms_form.non_field_errors %}
+    <div class="alert alert-error text-sm py-2.5">
+      <span>{{ sms_form.non_field_errors|join:" " }}</span>
+    </div>
+  {% endif %}
+
+  <label class="form-control w-full">
+    <div class="label"><span class="label-text font-medium">{{ sms_form.phone.label }}</span></div>
+    <input
+      type="text"
+      name="phone"
+      x-model="phone"
+      class="input input-bordered w-full"
+      placeholder="请输入已绑定手机号"
+      autocomplete="tel"
+      required
+    >
+    {% if sms_form.phone.errors %}
+      <div class="label"><span class="label-text-alt text-error">{{ sms_form.phone.errors|join:" " }}</span></div>
+    {% endif %}
+  </label>
+
+  <label class="form-control w-full">
+    <div class="label"><span class="label-text font-medium">{{ sms_form.otp_code.label }}</span></div>
+    <div class="join w-full">
+      {{ sms_form.otp_code }}
+      <button
+        type="button"
+        class="btn btn-outline join-item shrink-0"
+        :disabled="countdown > 0 || !phone.trim()"
+        hx-post="{% url 'accounts:send_sms_code' %}"
+        hx-include="[name='phone']"
+        hx-swap="none"
+        @htmx:after-request="if ($event.detail.successful) startCooldown()"
+      >
+        <span x-text="countdown > 0 ? countdown + 's 后重发' : '获取验证码'"></span>
+      </button>
+    </div>
+    {% if sms_form.otp_code.errors %}
+      <div class="label"><span class="label-text-alt text-error">{{ sms_form.otp_code.errors|join:" " }}</span></div>
+    {% endif %}
+  </label>
+
+  <button type="submit" class="btn btn-primary w-full">验证码登录</button>
+</form>

@@ -32,7 +32,7 @@ Enforced by AST scan in `tests/test_architecture.py` (added in M2).
 - Default PK: `BigAutoField` (optimal PG B-Tree). Opt-in `PublicIDModel` adds unique indexed `public_id = UUIDField` for public URLs (IDOR mitigation).
 - `USE_TZ = True`, `TIME_ZONE = "Asia/Shanghai"` -> PG stores UTC `timestamptz`.
 - Tables:
-  - `accounts_user`: `id`, `public_id`, `username`, `email` (unique), `display_name`, `avatar`, `is_active`, `is_staff`, `is_superuser`, `last_login_ip`, timestamps.
+  - `accounts_user`: `id`, `public_id`, `username`, `email` (unique), `phone` (PG partial unique when non-empty), `phone_verified_at`, `display_name`, `avatar`, `is_active`, `is_staff`, `is_superuser`, `last_login_ip`, timestamps.
   - `rbac_role`: `id`, `code` (unique), `name`, `description`, `is_active`, `is_builtin`, M2M `permissions -> auth.Permission`, M2M `users -> accounts.User`.
   - `sysconfig_dicttype`: `id`, `code` (unique), `name`, `description`, `is_active`.
   - `sysconfig_dictitem`: `id`, `dict_type` FK(CASCADE), `value`, `label`, `badge_style`, `sort_order`, `is_active`, unique `(dict_type, value)`.
@@ -42,7 +42,8 @@ Enforced by AST scan in `tests/test_architecture.py` (added in M2).
 ## 5. Redis 7 Key Namespaces (`KEY_PREFIX="cds"`, Django 5 Native `RedisCache`)
 
 - Sessions: `SESSION_ENGINE = "django.contrib.sessions.backends.cached_db"`
-- Login rate-limit: `ratelimit:login:ip:{ip}`, `ratelimit:login:acct:{id}` (TTL 5m; acct key cleared on login success)
+- Login rate-limit: `ratelimit:login:ip:{hash}`, `ratelimit:login:acct:{hash}` (TTL 5m; acct key cleared on login success via `on_commit`)
+- Phone SMS OTP seam: `auth:otp:login:{phone}` (TTL 5m, single-use), `auth:otp:cooldown:{phone}` (TTL 60s), gated by `LOGIN_SMS_ENABLED` & `SMSProvider` protocol
 - User effective perms: `rbac:user_perms:{user_id}` (TTL 15m; invalidated on commit when role perms / user roles / role status change)
 - Dictionary cache: `sysconfig:dict:{code}` (TTL 30m; invalidated on commit on DictType/DictItem write)
 - Setting cache: `sysconfig:setting:{key}` (TTL 30m; invalidated on commit on SystemSetting write)

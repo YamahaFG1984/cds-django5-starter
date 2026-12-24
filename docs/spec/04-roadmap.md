@@ -9,7 +9,7 @@
 | **M0** | **DONE** | `v0.1.0-docs` | 1.0d | Static `docs/` site (PM/Arch/PjM + 12 ADRs) + `AGENTS.md` / `CLAUDE.md` / `docs/spec/` | `git show v0.1.0-docs --stat` |
 | **M1** | **DONE** | `v0.2.0-bootstrap` | 1.0d | `uv` + Python 3.12 + Django 5.2.20, split settings, PG17/Redis7 Docker, `/healthz` & `/readyz`, `ruff` + `pytest` (9 passed, 0 warnings, `check --deploy` clean) | `git diff v0.1.0-docs..v0.2.0-bootstrap` |
 | **M2** | **DONE** | `v0.3.0-core-ui` | 2.0d | `apps.core` (Mixins/Registry/RequestContext/Storage/HTMX error protocol), `tests/test_architecture.py`, Tailwind v4 + DaisyUI v5 shell (25 passed, 0 warnings) | `git diff v0.2.0-bootstrap..v0.3.0-core-ui` |
-| **M3** | PENDING | `v0.4.0-accounts` | 1.5d | Custom `User`, Argon2, dual username/email login, Redis Session & rate-limit, profile/password views | `git diff v0.3.0-core-ui..v0.4.0-accounts` |
+| **M3** | **DONE** | `v0.4.0-accounts` | 1.5d | Custom `User` (w/ PG partial-unique `phone` & SMS OTP login seam), Argon2, username/email/verified-phone login, Redis rate-limit, profile/password views (34 passed, 85% cov, 0 warnings) | `git diff v0.3.0-core-ui..v0.4.0-accounts` |
 | **M4** | PENDING | `v0.5.0-rbac` | 2.0d | `Role` + native `Permission`, cached perms with `on_commit` invalidation, dynamic menus, User/Role CRUD | `git diff v0.4.0-accounts..v0.5.0-rbac` |
 | **M5** | PENDING | `v0.6.0-crud-kit` | 2.0d | `apps.ui` components (DataTable/Modal/Confirm/Form/StatCard), `BaseCRUDMixin`, safe streaming CSV export | `git diff v0.5.0-rbac..v0.6.0-crud-kit` |
 | **M6** | PENDING | `v0.7.0-sysconfig` | 1.5d | `apps.sysconfig` (`DictType`/`DictItem` + `dict_badge`, typed `SystemSetting` + secret masking + Redis cache) | `git diff v0.6.0-crud-kit..v0.7.0-sysconfig` |

@@ -1,5 +1,6 @@
 """Admin shell landing view and M2 HAT interaction endpoints."""
 
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.utils.translation import gettext as _
@@ -11,8 +12,8 @@ from apps.core.registry import dashboard_registry, menu_registry
 from apps.core.views import HTMXTemplateMixin
 
 
-class HomeView(HTMXTemplateMixin, TemplateView):
-    """Admin shell overview page (evolves into authenticated Dashboard in M3/M7)."""
+class HomeView(LoginRequiredMixin, HTMXTemplateMixin, TemplateView):
+    """Admin shell overview page (evolves into pluggable Dashboard in M7)."""
 
     template_name = "ui/home.html"
     partial_template_name = "ui/partials/home_content.html"
@@ -24,7 +25,7 @@ class HomeView(HTMXTemplateMixin, TemplateView):
         return context
 
 
-class ShellToastPreviewView(View):
+class ShellToastPreviewView(LoginRequiredMixin, View):
     """Trigger an HTMX HX-Trigger toast notification without swapping DOM."""
 
     def post(self, request: HttpRequest) -> HttpResponse:
@@ -39,7 +40,7 @@ class ShellToastPreviewView(View):
         )
 
 
-class ShellModalPreviewView(View):
+class ShellModalPreviewView(LoginRequiredMixin, View):
     """Render a DaisyUI modal body fragment for HTMX modal lifecycle verification."""
 
     def get(self, request: HttpRequest) -> HttpResponse:

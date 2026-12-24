@@ -39,6 +39,7 @@ THIRD_PARTY_APPS = [
 
 LOCAL_APPS: list[str] = [
     "apps.core",
+    "apps.accounts",
     "apps.ui",
 ]
 
@@ -112,6 +113,28 @@ SESSION_ENGINE = "django.contrib.sessions.backends.cached_db"
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
+
+# Custom User & Authentication (Day-1 guardrail — ADR-002 / ADR-011)
+AUTH_USER_MODEL = "accounts.User"
+AUTHENTICATION_BACKENDS = [
+    "apps.accounts.backends.IdentifierModelBackend",
+    "apps.accounts.backends.PhoneOTPBackend",
+]
+LOGIN_URL = "/accounts/login/"
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "/accounts/login/"
+
+# Login rate-limiting & extensible Phone SMS OTP settings
+LOGIN_RATE_LIMIT_MAX_ATTEMPTS = env.int("DJANGO_LOGIN_MAX_ATTEMPTS", default=5)
+LOGIN_RATE_LIMIT_WINDOW_SECONDS = env.int("DJANGO_LOGIN_LOCKOUT_SECONDS", default=300)
+LOGIN_SMS_ENABLED = env.bool("DJANGO_LOGIN_SMS_ENABLED", default=False)
+SMS_PROVIDER_PATH = env("DJANGO_SMS_PROVIDER_PATH", default="")
+LOGIN_OTP_TTL_SECONDS = env.int("DJANGO_LOGIN_OTP_TTL_SECONDS", default=300)
+LOGIN_OTP_COOLDOWN_SECONDS = env.int("DJANGO_LOGIN_OTP_COOLDOWN_SECONDS", default=60)
+
+# Security headers baseline
+SECURE_REFERRER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
 
 # Password hashing: Argon2 first (Day-1 security guardrail)
 PASSWORD_HASHERS = [

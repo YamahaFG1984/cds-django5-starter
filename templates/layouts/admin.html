@@ -121,14 +121,36 @@
           </ul>
         </div>
 
-        {# User Slot (wired to apps.accounts in M3) #}
-        <div class="badge badge-outline badge-sm font-mono">
-          {% if request.user.is_authenticated %}
-            {{ request.user.username }}
-          {% else %}
-            Guest
-          {% endif %}
-        </div>
+        {# Authenticated User Dropdown Menu #}
+        {% if request.user.is_authenticated %}
+          <div class="dropdown dropdown-end">
+            <div tabindex="0" role="button" class="btn btn-ghost btn-sm gap-2">
+              {% if request.user.avatar %}
+                <img src="{{ request.user.avatar.url }}" alt="avatar" class="w-6 h-6 rounded-full object-cover">
+              {% else %}
+                <span class="w-6 h-6 rounded-full bg-primary text-primary-content text-xs font-bold grid place-items-center">
+                  {{ request.user.full_display_name|slice:":1"|upper }}
+                </span>
+              {% endif %}
+              <span class="hidden sm:inline text-xs font-medium max-w-28 truncate">{{ request.user.full_display_name }}</span>
+            </div>
+            <ul tabindex="0" class="dropdown-content menu bg-base-100 rounded-box z-30 w-48 p-2 shadow-lg border border-base-300">
+              <li class="menu-title text-xs font-mono">@{{ request.user.username }}</li>
+              <li><a href="{% url 'accounts:profile' %}">个人中心</a></li>
+              <li><a href="{% url 'accounts:password_change' %}">修改密码</a></li>
+              <li class="mt-1 pt-1 border-t border-base-200">
+                <form method="post" action="{% url 'accounts:logout' %}" class="p-0">
+                  {% csrf_token %}
+                  <button type="submit" class="w-full text-left px-3 py-1.5 text-error hover:bg-error/10 rounded-lg">
+                    退出登录
+                  </button>
+                </form>
+              </li>
+            </ul>
+          </div>
+        {% else %}
+          <a href="{% url 'accounts:login' %}" class="btn btn-primary btn-xs">登录</a>
+        {% endif %}
       </div>
     </header>
 

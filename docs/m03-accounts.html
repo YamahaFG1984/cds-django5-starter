@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M3 · 自定义用户、安全认证与手机验证码扩展缝 — CDS Django 5 Starter</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="m03-accounts">
+<div id="app">
+<aside id="sidebar"></aside>
+<main>
+
+<span class="chapter-eyebrow">实战闭环 · M3 · v0.4.0-accounts</span>
+<h1>M3：自定义 User、安全认证与手机验证码登录预留</h1>
+<p class="lede">
+  本里程碑落地 Day-1 自定义用户模型 <code>accounts.User</code>、Argon2 加密、用户名/邮箱/已验证手机号三合一密码登录、
+  Redis 防爆破限流、个人中心与修改密码，并提前在数据表、认证后端、Redis 协议与 UI 模板四个层面为<strong>未来手机短信验证码登录</strong>留好零迁移扩展缝。
+</p>
+
+<div class="goals">
+  <h4>本里程碑交付与学习目标</h4>
+  <ul>
+    <li>掌握 <strong>PostgreSQL 部分唯一索引</strong>（<code>UniqueConstraint(condition=~Q(phone=""))</code>）解决“可选手机号非空唯一”经典难题</li>
+    <li>理解密码登录防时序枚举、防开放重定向（<code>url_has_allowed_host_and_scheme</code>）与 POST-only 登出安全规范</li>
+    <li>落地基于 Redis 的双维度（IP + 账号）登录限流，以及 <code>django_capture_on_commit_callbacks</code> 测试技巧</li>
+    <li>掌握如何通过 <code>SMSProvider</code> 协议 + <code>PhoneOTPBackend</code> + 开关配置，未来 3 步零重构启用手机验证码登录</li>
+  </ul>
+</div>
+
+<div id="chapter-toc"></div>
+
+<h2 id="deliverables">1. 本步核心文件清单</h2>
+
+<div class="tw">
+<table>
+  <thead>
+    <tr>
+      <th>文件</th>
+      <th>职责与安全亮点</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>apps/accounts/models.py</code></td>
+      <td>继承 <code>TimeStampedModel + PublicIDModel + AbstractUser</code>；含 <code>email(unique)</code>、<code>phone + phone_verified_at</code>（PG 部分唯一索引）、<code>display_name</code>、安全校验 <code>avatar</code> 与 <code>last_login_ip</code>。</td>
+    </tr>
+    <tr>
+      <td><code>apps/accounts/backends.py</code></td>
+      <td><code>IdentifierModelBackend</code>（支持用户名/邮箱/已验证手机号 + 防时序枚举虚拟哈希）与 <code>PhoneOTPBackend</code>（开关控制）。</td>
+    </tr>
+    <tr>
+      <td><code>apps/accounts/otp.py</code></td>
+      <td><code>SMSProvider</code> 协议、<code>issue_login_otp()</code>（6 位 <code>secrets</code> 随机码 + 60s 冷却 + 发送失败自动回滚键）与常量时间 <code>verify_login_otp()</code>（一次性消费防重放）。</td>
+    </tr>
+    <tr>
+      <td><code>apps/accounts/ratelimit.py</code></td>
+      <td>基于 <code>cache.add</code> + <code>cache.incr</code> 的原子 IP/账号双限流，默认 5 分钟内失败 5 次触发 <code>429</code> 锁定，登录成功自动重置账号计数。</td>
+    </tr>
+    <tr>
+      <td><code>apps/accounts/services.py</code></td>
+      <td>纯业务写服务（零 <code>HttpRequest</code> 耦合，通过 AST 边界测试）：<code>record_successful_login</code>、<code>update_user_profile</code>、<code>change_user_password</code>、<code>mark_phone_verified</code>。</td>
+    </tr>
+    <tr>
+      <td><code>templates/accounts/</code></td>
+      <td>DaisyUI 登录卡片（内置双 Tab 结构，<code>LOGIN_SMS_ENABLED=True</code> 自动解锁验证码 Tab + 60 秒倒计时）、个人中心与修改密码页。</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="partial-unique">2. 为什么手机号不能直接写 <code>unique=True</code>？</h2>
+
+<div class="vs">
+  <div class="old">
+    <div class="h">常见坑：<code>phone = CharField(blank=True, default="", unique=True)</code></div>
+    <div class="b">
+      <p>第 1 个不填手机号的用户存成 <code>""</code> 成功，第 2 个不填手机号的用户再存 <code>""</code> 直接触发 <code>IntegrityError</code>！若改成 <code>null=True</code>，表单提交空串又容易和 <code>None</code> 混用。</p>
+    </div>
+  </div>
+  <div class="new">
+    <div class="h">PostgreSQL 优雅解：部分唯一约束（Partial Unique Index）</div>
+    <div class="b">
+      <p>通过 <code>UniqueConstraint(fields=["phone"], condition=~Q(phone=""))</code>，允许任意数量用户暂不绑定手机号（<code>""</code>），同时数据库层强制保证所有非空手机号全局唯一。</p>
+    </div>
+  </div>
+</div>
+
+<h2 id="sms-seam">3. 未来如何 3 步启用手机验证码登录（零数据库迁移）</h2>
+
+<p>当业务采购了阿里云短信、腾讯云短信或 Twilio 后，只需 3 步即可开启手机验证码登录，<strong>无需新增字段、无需修改登录视图或模板</strong>：</p>
+
+<div class="code" data-lang="python" data-file="步骤 1：实现 SMSProvider 适配器（例如 apps/integrations/sms.py）">
+<pre>
+class AliyunSMSProvider:
+    def send_code(self, phone: str, code: str, *, scene: str = "login") -&gt; None:
+        # 调用短信 SDK 发送验证码
+        ...
+</pre>
+</div>
+
+<div class="code" data-lang="bash" data-file="步骤 2：在 .env 打开开关并指定适配器路径">
+<pre>
+DJANGO_LOGIN_SMS_ENABLED=True
+DJANGO_SMS_PROVIDER_PATH=apps.integrations.sms.AliyunSMSProvider
+</pre>
+</div>
+
+<p><strong>步骤 3</strong>：重启应用后，登录页自动出现「账号密码登录 / 手机验证码登录」切换 Tab，<code>/accounts/login/sms/send/</code> 与 <code>/accounts/login/sms/</code> 自动激活并自带 60s 冷却、Redis 频控、常量时间比对与防重放消费。</p>
+
+<h2 id="on-commit-tip">4. 测试实战要点：<code>transaction.on_commit</code> 在 pytest 中怎么测？</h2>
+
+<div class="box key">
+  <div class="t">&#9733; M3 实测收获</div>
+  <p>
+    <code>record_successful_login()</code> 遵循红线，在 <code>transaction.on_commit(...)</code> 中清除 Redis 账号失败计数。
+    但 <code>@pytest.mark.django_db</code> 默认把整个测试函数包在不提交的外层事务里，<code>on_commit</code> 默认不会执行。
+    在需要验证缓存失效/计数重置的测试里，使用 Django 与 <code>pytest-django</code> 内置的
+    <code>with django_capture_on_commit_callbacks(execute=True):</code> 即可零开销真实触发提交回调。
+  </p>
+</div>
+
+<h2 id="verify">5. 验证命令与结果</h2>
+
+<div class="code" data-lang="bash" data-file="M3 迁移、门禁与测试命令">
+<pre>
+uv run python manage.py migrate
+make css
+make check &amp;&amp; uv run pytest --cov=apps --cov=config --cov-report=term-missing
+</pre>
+</div>
+
+<ul>
+  <li><strong>数据库迁移</strong>：<code>accounts.0001_initial</code> 在全新 PG17 上首次干净迁移，零历史冲突。</li>
+  <li><strong>自动化测试</strong>：<code>34 passed in 0.55s</code>（0 warnings），总覆盖率 <strong>85%</strong>（含 8 项 <code>accounts</code> 安全与 OTP 扩展缝测试、4 项 AST 边界测试）。</li>
+  <li><strong>代码检查</strong>：<code>ruff check</code> &amp; <code>ruff format --check</code> &amp; <code>manage.py check</code> 全部 0 issues。</li>
+</ul>
+
+<div class="exercise">
+  <h3>动手体验 M3 认证中心</h3>
+  <ol>
+    <li>创建本地超管：<code>uv run python manage.py createsuperuser</code>。</li>
+    <li>启动服务 <code>make dev</code>，访问 <code>http://127.0.0.1:8000/</code> 自动跳转至 DaisyUI 登录页，用用户名或邮箱登录。</li>
+    <li>点击右上角头像进入「个人中心」填写手机号并尝试「修改密码」，验证会话保持有效；点击「退出登录」观察 POST 登出。</li>
+    <li>审查本里程碑完整改动：<code>git diff v0.3.0-core-ui..v0.4.0-accounts</code>。</li>
+  </ol>
+</div>
+
+<div id="pager"></div>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

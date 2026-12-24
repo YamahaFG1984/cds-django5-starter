@@ -1,13 +1,27 @@
-"""Integration tests for the M2 DaisyUI + HTMX + Alpine admin shell."""
+"""Integration tests for the M2/M3 DaisyUI + HTMX + Alpine admin shell."""
 
 import json
 from pathlib import Path
 
+import pytest
 from django.conf import settings
 from django.urls import reverse
 
+from apps.accounts.tests.factories import UserFactory
 
+
+@pytest.mark.django_db
+def test_home_requires_authentication(client):
+    resp = client.get(reverse("ui:home"))
+    assert resp.status_code == 302
+    assert resp["Location"].startswith(reverse("accounts:login"))
+
+
+@pytest.mark.django_db
 def test_home_renders_admin_shell_with_autodiscovered_menu_and_csrf(client):
+    user = UserFactory(username="shelluser", display_name="测试管理员")
+    client.force_login(user)
+
     response = client.get(reverse("ui:home"))
     html = response.content.decode()
 
@@ -15,13 +29,16 @@ def test_home_renders_admin_shell_with_autodiscovered_menu_and_csrf(client):
     assert "X-Request-ID" in response
     assert "CDS Starter" in html
     assert "系统概览" in html
+    assert "测试管理员" in html
     assert "X-CSRFToken" in html
     assert "static/css/app.css" in html
     assert "static/vendor/htmx.min.js" in html
     assert "static/vendor/alpine.min.js" in html
 
 
+@pytest.mark.django_db
 def test_home_htmx_request_returns_partial_without_layout_shell(client):
+    client.force_login(UserFactory())
     response = client.get(reverse("ui:home"), HTTP_HX_REQUEST="true")
     html = response.content.decode()
 
@@ -30,7 +47,10 @@ def test_home_htmx_request_returns_partial_without_layout_shell(client):
     assert "测试 HX-Trigger Toast" in html
 
 
+@pytest.mark.django_db
 def test_preview_toast_and_modal_htmx_protocol(client):
+    client.force_login(UserFactory())
+
     toast_resp = client.post(
         reverse("ui:preview_toast"),
         {"level": "success"},
