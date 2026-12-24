@@ -83,7 +83,7 @@
       d: 'v0.8.0-audit-dashboard · AuditLog JSON Diff 与 DashboardWidgetRegistry'
     },
     {
-      id: 'm08-demo-plugin', code: 'M8', file: 'm08-demo-plugin.html', pending: true,
+      id: 'm08-demo-plugin', code: 'M8', file: 'm08-demo-plugin.html',
       t: '可拔插示例业务与脚手架 CLI',
       d: 'v0.9.0-demo-plugin · apps.demo、start_module 生成器与卸载验证'
     },

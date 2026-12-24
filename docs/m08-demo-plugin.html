@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M8 · 可拔插示例业务与脚手架 CLI — CDS Django 5 Starter</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="m08-demo-plugin">
+<div id="app">
+<aside id="sidebar"></aside>
+<main>
+
+<span class="chapter-eyebrow">实战闭环 · M8 · v0.9.0-demo-plugin</span>
+<h1>M8：零入侵实证 —— 可拔插示例业务与 <code>start_module</code> 生成器</h1>
+<p class="lede">
+  「对业务没有入侵性」不能只写在 PPT 里，必须经受住最严苛的工程检验：
+  一方面用一个真实业务模块 <code>apps.demo</code> 演示如何 <strong>0 行改动核心代码</strong> 接入全部底座能力；
+  另一方面在隔离进程里彻底卸载 <code>apps.demo</code> 证明核心系统 100% 正常，并提供 <code>start_module</code> 命令让你 1 秒派生新业务。
+</p>
+
+<div class="goals">
+  <h4>本里程碑交付与学习目标</h4>
+  <ul>
+    <li>掌握自包含业务插件的目录组织：连模板都收口在 <code>apps/demo/templates/demo/</code> 内，删一个目录零残留</li>
+    <li>完整串通 M1–M7 全部底座能力：Opt-in 三重 Mixin、RBAC 权限、HTMX 弹窗 CRUD、CSV 导出、<code>{% dict_badge %}</code>、显式审计与工作台卡片</li>
+    <li>使用 <code>uv run python manage.py start_module &lt;name&gt; --title "..."</code> 一键生成 100% 通过 <code>ruff</code> 与 AST 边界检查的标准业务骨架</li>
+    <li>学习如何用子进程 <code>DJANGO_EXCLUDE_DEMO=1</code> 自动化证明架构的真实可拔插性</li>
+  </ul>
+</div>
+
+<div id="chapter-toc"></div>
+
+<h2 id="deliverables">1. 本步核心文件清单</h2>
+
+<div class="tw">
+<table>
+  <thead>
+    <tr>
+      <th>文件 / 目录</th>
+      <th>职责与零入侵亮点</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>apps/demo/</code>（含内部 <code>templates/demo/</code>）</td>
+      <td>系统公告管理参考业务：混入 <code>TimeStampedModel + PublicIDModel + SoftDeleteModel</code>，动态读取 <code>sysconfig</code> 字典 <code>announcement_level</code>，自注册菜单与工作台卡片，全套写操作显式记录 <code>AuditLog</code>。</td>
+    </tr>
+    <tr>
+      <td><code>apps/core/management/commands/start_module.py</code></td>
+      <td>脚手架生成器：校验合法小写 snake_case 名称并拦截平台保留字，一键输出 16 个文件（分层代码 + 模板 + 单测），生成代码开箱即过 <code>ruff check</code> &amp; <code>ruff format --check</code>。</td>
+    </tr>
+    <tr>
+      <td><code>config/settings/base.py</code> &amp; <code>config/urls.py</code></td>
+      <td>拆分独立 <code>BUSINESS_APPS</code> 列表并通过 <code>django_apps.is_installed("apps.demo")</code> 条件挂载路由，移除即卸载。</td>
+    </tr>
+    <tr>
+      <td><code>tests/test_non_invasion.py</code></td>
+      <td>双重合规证明：验证 <code>start_module</code> 生成物通过 <code>ruff</code> + AST 守卫；验证 <code>DJANGO_EXCLUDE_DEMO=1</code> 下路由/菜单/卡片零残留且核心套件全绿。</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="start-new-project">2. 基于本脚手架启动新项目的标准 2 步手册</h2>
+
+<h3>第一步：一键移除示例业务模块（零核心残留）</h3>
+<div class="code" data-lang="bash" data-file="清理 apps.demo 示例模块">
+<pre>
+# 1. 删除 apps/demo 目录（含其私有模板、迁移与测试）
+rm -rf apps/demo
+
+# 2. 从 config/settings/base.py 的 BUSINESS_APPS 中移除 "apps.demo"
+# 3. 验证核心底座 100% 健康：
+make check &amp;&amp; make test
+</pre>
+</div>
+
+<h3>第二步：用 <code>start_module</code> 1 秒生成你的业务模块</h3>
+<div class="code" data-lang="bash" data-file="生成并挂载新业务模块（例如工单管理）">
+<pre>
+uv run python manage.py start_module work_orders --title "工单管理"
+# 按命令输出提示：
+#   1. 将 "apps.work_orders" 加入 config/settings/base.py 的 BUSINESS_APPS
+#   2. 在 config/urls.py 挂载 path("work_orders/", include("apps.work_orders.urls"))
+#   3. 执行 uv run python manage.py makemigrations work_orders &amp;&amp; uv run python manage.py migrate
+</pre>
+</div>
+
+<div class="box tip">
+  <div class="t">&#9989; 为什么生成的新模块天然符合所有架构红线？</div>
+  <p>
+    <code>start_module</code> 生成的 <code>services.py</code> 严禁接收 <code>HttpRequest</code>，写操作默认 <code>@transaction.atomic</code> 并调用 <code>record_audit()</code>；
+    <code>views.py</code> 默认继承 <code>PermissionAccessMixin + BaseListViewMixin + HTMXModalFormMixin</code>；
+    <code>menus.py</code> 自动挂入侧栏并绑定权限码——新成员第一天就能写出和核心团队完全一致的高质量代码。
+  </p>
+</div>
+
+<h2 id="verify">3. 验证命令与结果</h2>
+
+<div class="code" data-lang="bash" data-file="M8 全量与零入侵专项验证">
+<pre>
+uv run python manage.py migrate
+make css
+make check &amp;&amp; uv run pytest --cov=apps --cov-report=term-missing
+</pre>
+</div>
+
+<ul>
+  <li><strong>全量测试</strong>：<code>61 passed in 2.22s</code>（0 warnings），<code>apps/</code> 总覆盖率 <strong>88%</strong>。</li>
+  <li><strong>AST 架构守卫</strong>：在 <code>apps.demo</code> 真实存在的情况下，6 个平台底座 App 对 <code>apps.demo</code> 的反向 import 数量严格为 <strong>0</strong>。</li>
+  <li><strong>真实卸载实测</strong>：隔离进程设置 <code>DJANGO_EXCLUDE_DEMO=1</code> 后，<code>demo:announcement_list</code> 路由不存在、菜单与工作台无任何 <code>demo.*</code> 残留，且核心平台测试 100% 通过。</li>
+  <li><strong>生成器质量实测</strong>：<code>start_module work_orders</code> 生成的全部 16 个文件原样通过 <code>ruff check</code>、<code>ruff format --check</code> 与 AST 守卫。</li>
+</ul>
+
+<div class="exercise">
+  <h3>动手体验 M8 零入侵与生成器</h3>
+  <ol>
+    <li>打开 <code>http://127.0.0.1:8000/</code>，左侧已自动出现「业务演示 → 系统公告」，首页工作台底部自动出现「系统公告动态」卡片。</li>
+    <li>在「数据字典」创建 <code>announcement_level</code> 字典并添加 <code>error</code> / <code>warning</code> / <code>info</code> 项，再去「系统公告」发布公告体验动态字典徽章、软删除、CSV 导出与审计日志串联。</li>
+    <li>在临时目录试跑生成器：<code>uv run python manage.py start_module crm --title "客户管理" --target-dir /tmp</code> 查看生成的 16 个标准文件。</li>
+    <li>审查本里程碑改动：<code>git diff v0.8.0-audit-dashboard..v0.9.0-demo-plugin</code>。</li>
+  </ol>
+</div>
+
+<div id="pager"></div>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

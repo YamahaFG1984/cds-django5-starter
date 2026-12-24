@@ -1,0 +1,69 @@
+{% load sysconfig_tags ui_components ui_icons %}
+<div class="card bg-base-100 border border-base-300 shadow-sm overflow-hidden">
+  <div class="px-4 py-2.5 border-b border-base-200 flex items-center justify-between text-xs text-base-content/70">
+    <span>共 <strong class="font-mono text-base-content">{{ page_obj.paginator.count }}</strong> 条公告</span>
+    {% if can_export_csv %}
+      <a href="{% export_csv_url request %}" class="btn btn-ghost btn-xs gap-1">
+        {% ui_icon "download" "w-3.5 h-3.5" %}
+        导出当前列表 (CSV)
+      </a>
+    {% endif %}
+  </div>
+  <div class="overflow-x-auto">
+    <table class="table table-sm">
+      <thead>
+        <tr>
+          <th>
+            <a href="{% sort_url request 'title' active_sort %}" hx-get="{% sort_url request 'title' active_sort %}" hx-target="#demo-table-container" hx-push-url="true" class="inline-flex items-center gap-1 hover:text-primary">
+              标题 <span class="text-xs opacity-60">{% sort_indicator active_sort 'title' %}</span>
+            </a>
+          </th>
+          <th>级别</th>
+          <th>状态</th>
+          <th>发布人</th>
+          <th>
+            <a href="{% sort_url request 'created_at' active_sort %}" hx-get="{% sort_url request 'created_at' active_sort %}" hx-target="#demo-table-container" hx-push-url="true" class="inline-flex items-center gap-1 hover:text-primary">
+              创建时间 <span class="text-xs opacity-60">{% sort_indicator active_sort 'created_at' %}</span>
+            </a>
+          </th>
+          <th class="text-right">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ann in announcements %}
+          <tr class="hover">
+            <td>
+              <div class="flex items-center gap-1.5 font-medium">
+                {% if ann.is_pinned %}<span class="badge badge-primary badge-xs">置顶</span>{% endif %}
+                <span>{{ ann.title }}</span>
+              </div>
+              <div class="text-xs text-base-content/50 font-mono">{{ ann.public_id|slice:":8" }}</div>
+            </td>
+            <td>{% dict_badge "announcement_level" ann.level %}</td>
+            <td>
+              {% if ann.is_published %}{% ui_badge "已发布" "success" %}{% else %}{% ui_badge "草稿" "ghost" %}{% endif %}
+            </td>
+            <td class="text-sm">{{ ann.author.full_display_name|default:"-" }}</td>
+            <td class="font-mono text-xs text-base-content/70">{{ ann.created_at|date:"Y-m-d H:i" }}</td>
+            <td class="text-right">
+              <div class="inline-flex gap-1">
+                {% if perms.demo.change_announcement %}
+                  <button type="button" class="btn btn-ghost btn-xs" hx-get="{% url 'demo:announcement_edit' ann.pk %}" hx-target="#global-modal-body" hx-swap="innerHTML">编辑</button>
+                  <button type="button" class="btn btn-ghost btn-xs" hx-post="{% url 'demo:announcement_toggle' ann.pk %}" hx-swap="none">
+                    {% if ann.is_published %}撤回{% else %}发布{% endif %}
+                  </button>
+                {% endif %}
+                {% if perms.demo.delete_announcement %}
+                  <button type="button" class="btn btn-ghost btn-xs text-error" hx-post="{% url 'demo:announcement_delete' ann.pk %}" hx-confirm="确认删除公告「{{ ann.title }}」？" hx-swap="none">删除</button>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          {% ui_empty "暂无公告" "点击右上角发布一条系统公告" 6 %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% ui_pagination page_obj "demo-table-container" %}
+</div>

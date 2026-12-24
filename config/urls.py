@@ -1,5 +1,6 @@
 """Root URL configuration."""
 
+from django.apps import apps as django_apps
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
@@ -17,6 +18,9 @@ urlpatterns = [
     path("audit/", include("apps.audit.urls")),
     path("", include("apps.ui.urls")),
 ]
+
+if django_apps.is_installed("apps.demo"):
+    urlpatterns.append(path("demo/", include("apps.demo.urls")))
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

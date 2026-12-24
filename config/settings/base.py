@@ -46,7 +46,10 @@ LOCAL_APPS: list[str] = [
     "apps.ui",
 ]
 
-INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
+# Removable business modules (zero core edits required to add or delete)
+BUSINESS_APPS: list[str] = [] if env.bool("DJANGO_EXCLUDE_DEMO", default=False) else ["apps.demo"]
+
+INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS + BUSINESS_APPS
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

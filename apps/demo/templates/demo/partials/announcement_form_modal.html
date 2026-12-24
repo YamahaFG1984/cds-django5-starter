@@ -1,0 +1,32 @@
+{% load ui_components %}
+<div class="space-y-4">
+  <h3 class="text-lg font-bold">
+    {% if mode == "create" %}发布公告{% else %}编辑公告{% endif %}
+  </h3>
+
+  <form
+    method="post"
+    hx-post="{% if mode == 'create' %}{% url 'demo:announcement_create' %}{% else %}{% url 'demo:announcement_edit' announcement.pk %}{% endif %}"
+    hx-target="#global-modal-body"
+    hx-swap="innerHTML"
+    class="space-y-3"
+  >
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-error text-sm py-2"><span>{{ form.non_field_errors|join:" " }}</span></div>
+    {% endif %}
+
+    {% ui_field form.title %}
+    {% ui_field form.level %}
+    {% ui_field form.content %}
+    <div class="flex flex-wrap gap-6">
+      {% ui_field form.is_pinned %}
+      {% ui_field form.is_published %}
+    </div>
+
+    <div class="modal-action pt-2">
+      <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('global-modal').close()">取消</button>
+      <button type="submit" class="btn btn-primary btn-sm">保存公告</button>
+    </div>
+  </form>
+</div>
