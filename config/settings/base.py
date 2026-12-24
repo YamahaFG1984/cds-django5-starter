@@ -40,6 +40,7 @@ THIRD_PARTY_APPS = [
 LOCAL_APPS: list[str] = [
     "apps.core",
     "apps.accounts",
+    "apps.rbac",
     "apps.ui",
 ]
 
@@ -119,6 +120,7 @@ AUTH_USER_MODEL = "accounts.User"
 AUTHENTICATION_BACKENDS = [
     "apps.accounts.backends.IdentifierModelBackend",
     "apps.accounts.backends.PhoneOTPBackend",
+    "apps.rbac.backends.RBACPermissionBackend",
 ]
 LOGIN_URL = "/accounts/login/"
 LOGIN_REDIRECT_URL = "/"

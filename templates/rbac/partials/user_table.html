@@ -1,0 +1,116 @@
+<div class="card bg-base-100 border border-base-300 shadow-sm overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="table table-sm">
+      <thead>
+        <tr>
+          <th>用户</th>
+          <th>邮箱 / 手机</th>
+          <th>角色</th>
+          <th>状态</th>
+          <th>最近登录</th>
+          <th class="text-right">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr class="hover">
+            <td>
+              <div class="font-medium">{{ u.full_display_name }}</div>
+              <div class="text-xs text-base-content/60 font-mono">@{{ u.username }}</div>
+            </td>
+            <td>
+              <div class="text-sm">{{ u.email }}</div>
+              {% if u.phone %}
+                <div class="text-xs text-base-content/60 font-mono">{{ u.phone }}</div>
+              {% endif %}
+            </td>
+            <td>
+              <div class="flex flex-wrap gap-1">
+                {% if u.is_superuser %}
+                  <span class="badge badge-primary badge-xs">超管</span>
+                {% endif %}
+                {% for r in u.rbac_roles.all %}
+                  <span class="badge badge-outline badge-xs {% if not r.is_active %}opacity-50{% endif %}">{{ r.name }}</span>
+                {% empty %}
+                  {% if not u.is_superuser %}<span class="text-xs text-base-content/40">无角色</span>{% endif %}
+                {% endfor %}
+              </div>
+            </td>
+            <td>
+              {% if u.is_active %}
+                <span class="badge badge-success badge-sm">启用</span>
+              {% else %}
+                <span class="badge badge-ghost badge-sm">停用</span>
+              {% endif %}
+            </td>
+            <td class="text-xs text-base-content/70 font-mono">
+              {{ u.last_login|date:"Y-m-d H:i"|default:"-" }}
+            </td>
+            <td class="text-right">
+              {% if perms.accounts.change_user %}
+                <div class="inline-flex gap-1">
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs"
+                    hx-get="{% url 'rbac:user_edit' u.pk %}"
+                    hx-target="#global-modal-body"
+                    hx-swap="innerHTML"
+                  >
+                    编辑
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs"
+                    hx-get="{% url 'rbac:user_reset_password' u.pk %}"
+                    hx-target="#global-modal-body"
+                    hx-swap="innerHTML"
+                  >
+                    重置密码
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs {% if u.is_active %}text-warning{% else %}text-success{% endif %}"
+                    hx-post="{% url 'rbac:user_toggle_active' u.pk %}"
+                    hx-swap="none"
+                  >
+                    {% if u.is_active %}停用{% else %}启用{% endif %}
+                  </button>
+                </div>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" class="text-center py-8 text-base-content/50">没有找到匹配的用户</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+    <div class="p-3 border-t border-base-300 flex items-center justify-between text-xs">
+      <span class="text-base-content/60">共 {{ page_obj.paginator.count }} 条，第 {{ page_obj.number }} / {{ page_obj.paginator.num_pages }} 页</span>
+      <div class="join">
+        {% if page_obj.has_previous %}
+          <a
+            class="join-item btn btn-xs"
+            href="?page={{ page_obj.previous_page_number }}&q={{ q|urlencode }}&status={{ status|urlencode }}&role={{ selected_role_id|default:'' }}"
+            hx-get="?page={{ page_obj.previous_page_number }}&q={{ q|urlencode }}&status={{ status|urlencode }}&role={{ selected_role_id|default:'' }}"
+            hx-target="#user-table-container"
+            hx-push-url="true"
+          >上一页</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <a
+            class="join-item btn btn-xs"
+            href="?page={{ page_obj.next_page_number }}&q={{ q|urlencode }}&status={{ status|urlencode }}&role={{ selected_role_id|default:'' }}"
+            hx-get="?page={{ page_obj.next_page_number }}&q={{ q|urlencode }}&status={{ status|urlencode }}&role={{ selected_role_id|default:'' }}"
+            hx-target="#user-table-container"
+            hx-push-url="true"
+          >下一页</a>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+</div>

@@ -1,0 +1,69 @@
+<div class="card bg-base-100 border border-base-300 shadow-sm overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="table table-sm">
+      <thead>
+        <tr>
+          <th>角色名称 / 编码</th>
+          <th>描述</th>
+          <th>权限数</th>
+          <th>用户数</th>
+          <th>状态</th>
+          <th class="text-right">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for role in roles %}
+          <tr class="hover">
+            <td>
+              <div class="flex items-center gap-2 font-medium">
+                <span>{{ role.name }}</span>
+                {% if role.is_builtin %}<span class="badge badge-info badge-xs">内置</span>{% endif %}
+              </div>
+              <div class="text-xs text-base-content/60 font-mono">{{ role.code }}</div>
+            </td>
+            <td class="text-sm text-base-content/75">{{ role.description|default:"-" }}</td>
+            <td><span class="badge badge-outline badge-sm font-mono">{{ role.perm_count }}</span></td>
+            <td><span class="badge badge-outline badge-sm font-mono">{{ role.user_count }}</span></td>
+            <td>
+              {% if role.is_active %}
+                <span class="badge badge-success badge-sm">启用</span>
+              {% else %}
+                <span class="badge badge-ghost badge-sm">停用</span>
+              {% endif %}
+            </td>
+            <td class="text-right">
+              <div class="inline-flex gap-1">
+                {% if perms.rbac.change_role %}
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs"
+                    hx-get="{% url 'rbac:role_edit' role.pk %}"
+                    hx-target="#global-modal-body"
+                    hx-swap="innerHTML"
+                  >
+                    编辑 / 授权
+                  </button>
+                {% endif %}
+                {% if perms.rbac.delete_role and not role.is_builtin %}
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs text-error"
+                    hx-post="{% url 'rbac:role_delete' role.pk %}"
+                    hx-confirm="确认删除角色「{{ role.name }}」？该角色下用户的对应权限将立即失效。"
+                    hx-swap="none"
+                  >
+                    删除
+                  </button>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" class="text-center py-8 text-base-content/50">暂无角色数据</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -12,6 +12,7 @@ urlpatterns = [
     path("readyz", readyz, name="readyz"),
     path(settings.ADMIN_URL, admin.site.urls),
     path("accounts/", include("apps.accounts.urls")),
+    path("rbac/", include("apps.rbac.urls")),
     path("", include("apps.ui.urls")),
 ]
 

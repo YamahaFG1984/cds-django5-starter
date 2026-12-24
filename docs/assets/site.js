@@ -63,7 +63,7 @@
       d: 'v0.4.0-accounts · Custom User、Argon2、Redis 限流与手机验证码预留'
     },
     {
-      id: 'm04-rbac', code: 'M4', file: 'm04-rbac.html', pending: true,
+      id: 'm04-rbac', code: 'M4', file: 'm04-rbac.html',
       t: '轻量 RBAC 与动态权限菜单',
       d: 'v0.5.0-rbac · Role + 原生 Permission、权限缓存失效与授权管理'
     },

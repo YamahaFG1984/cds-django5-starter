@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M4 · 轻量 RBAC 与动态权限菜单 — CDS Django 5 Starter</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="m04-rbac">
+<div id="app">
+<aside id="sidebar"></aside>
+<main>
+
+<span class="chapter-eyebrow">实战闭环 · M4 · v0.5.0-rbac</span>
+<h1>M4：轻量级 RBAC、权限缓存精准失效与动态菜单</h1>
+<p class="lede">
+  这一步演示了如何<strong>不重造权限校验轮子</strong>：通过独立的 <code>Role</code> 模型关联 Django 原生 <code>auth.Permission</code>，
+  借助自定义 <code>RBACPermissionBackend</code> 与 Redis 精准缓存失效，让 <code>user.has_perm()</code>、<code>{% if perms... %}</code>、
+  <code>PermissionRequiredMixin</code> 与 <code>MenuRegistry</code> 动态侧栏全链路自然贯通。
+</p>
+
+<div class="goals">
+  <h4>本里程碑交付与学习目标</h4>
+  <ul>
+    <li>理解如何用 20 行 <code>RBACPermissionBackend(BaseBackend)</code> 无缝接入 Django 原生权限体系</li>
+    <li>掌握 <code>transaction.on_commit(lambda: invalidate_user_permissions(user_ids))</code> 防缓存脏读写法</li>
+    <li>用 <code>prefetch_related</code> 与 <code>Count(..., distinct=True)</code> 彻底消灭列表页 N+1 查询，并用 <code>django_assert_max_num_queries</code> 写进单测</li>
+    <li>体会零入侵威力：<code>apps/rbac/menus.py</code> 注册「用户管理」「角色管理」，核心布局 <code>admin.html</code> 改动 <strong>0 行</strong></li>
+  </ul>
+</div>
+
+<div id="chapter-toc"></div>
+
+<h2 id="deliverables">1. 本步核心文件清单</h2>
+
+<div class="tw">
+<table>
+  <thead>
+    <tr>
+      <th>文件</th>
+      <th>职责与工程亮点</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>apps/rbac/models.py</code></td>
+      <td><code>Role</code> 模型（<code>code</code>、<code>name</code>、<code>description</code>、<code>is_active</code>、<code>is_builtin</code>，M2M 关联 <code>auth.Permission</code> 与 <code>accounts.User</code>）。</td>
+    </tr>
+    <tr>
+      <td><code>apps/rbac/cache.py</code> &amp; <code>backends.py</code></td>
+      <td><code>rbac:user_perms:{user_id}</code>（15 分钟 TTL）+ 单请求内存缓存 + 显式 <code>delete_many</code> 失效（绝不用 <code>KEYS *</code>）。</td>
+    </tr>
+    <tr>
+      <td><code>apps/rbac/selectors.py</code></td>
+      <td><code>list_users()</code>（<code>prefetch_related("rbac_roles")</code>）、<code>list_roles()</code>（<code>Count</code> 聚合用户数/权限数）、<code>get_grouped_permissions()</code>（<code>select_related("content_type")</code>）。</td>
+    </tr>
+    <tr>
+      <td><code>apps/rbac/services.py</code></td>
+      <td>纯写服务（零 <code>HttpRequest</code>）：含<strong>防当前用户自停用</strong>、<strong>防停用最后一名超管</strong>、<strong>防删/停内置角色</strong>三大安全防线。</td>
+    </tr>
+    <tr>
+      <td><code>apps/rbac/menus.py</code></td>
+      <td>向 <code>menu_registry</code> 自注册「用户管理（<code>accounts.view_user</code>）」与「角色管理（<code>rbac.view_role</code>）」，按权限动态隐藏/显示。</td>
+    </tr>
+    <tr>
+      <td><code>apps/rbac/views.py</code> &amp; <code>templates/rbac/</code></td>
+      <td>HTMX 防抖搜索、下拉筛选、分页与弹窗 CRUD（创建/编辑用户、重置密码、启停切换、按 App 分组的角色权限矩阵），保存后触发 <code>closeModal + refreshTable + showToast</code>。</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="backend">2. 为什么 RBACPermissionBackend 不继承 ModelBackend？</h2>
+
+<div class="vs">
+  <div class="old">
+    <div class="h">反模式：每个自定义后端都继承 ModelBackend</div>
+    <div class="b">
+      <p>如果多个后端都继承 <code>ModelBackend</code>，Django 在校验权限和认证时会重复查多次 <code>auth_group</code> 与 <code>user_permissions</code>，平白增加 SQL 次数。</p>
+    </div>
+  </div>
+  <div class="new">
+    <div class="h">清晰分工：认证后端与 RBAC 授权后端解耦</div>
+    <div class="b">
+      <p><code>IdentifierModelBackend</code> 负责密码登录与直接权限，<code>PhoneOTPBackend</code> 负责未来短信登录，<code>RBACPermissionBackend(BaseBackend)</code> 专心评估 Redis 缓存的 <code>Role → Permission</code>。</p>
+    </div>
+  </div>
+</div>
+
+<h2 id="safety">3. 后台权限系统的三条「防事故安全护栏」</h2>
+
+<div class="box warn">
+  <div class="t">&#9888; 运维事故高发点与我们的防线</div>
+  <ol>
+    <li><strong>防止管理员误停用自己</strong>：<code>toggle_user_active</code> 与 <code>update_managed_user</code> 校验 <code>target_user.pk == actor.pk</code> 时拒绝停用。</li>
+    <li><strong>防止停用最后一名超级管理员</strong>：停用超管前查询数据库中是否至少存在另一名 <code>is_superuser=True, is_active=True</code> 的账号。</li>
+    <li><strong>防止删除或停用内置角色</strong>：标记 <code>is_builtin=True</code> 的角色既隐藏删除按钮，也在服务层强制抛 <code>RBACDomainError</code>（前端展示友好 Warning Toast）。</li>
+  </ol>
+</div>
+
+<h2 id="verify">4. 验证命令与结果</h2>
+
+<div class="code" data-lang="bash" data-file="M4 迁移与全量验证">
+<pre>
+uv run python manage.py migrate
+make css
+make check &amp;&amp; uv run pytest --cov=apps --cov-report=term-missing
+</pre>
+</div>
+
+<ul>
+  <li><strong>数据库迁移</strong>：<code>rbac.0001_initial</code> 在 PostgreSQL 17 干净应用。</li>
+  <li><strong>自动化测试</strong>：<code>40 passed in 0.77s</code>（0 warnings），<code>apps/</code> 总覆盖率 <strong>88%</strong>（<code>rbac/services.py</code> 94%、<code>cache.py</code> 93%、<code>selectors.py</code> 92%）。</li>
+  <li><strong>防 N+1 验证</strong>：10 用户 / 5 角色下，用户列表查询 &le; 7 条 SQL，角色列表查询 &le; 5 条 SQL，恒定不随数据量线性膨胀。</li>
+</ul>
+
+<div class="exercise">
+  <h3>动手体验 M4 权限中心</h3>
+  <ol>
+    <li>用超管登录 <code>http://127.0.0.1:8000/</code>，左侧「系统管理」分组已自动出现「用户管理」与「角色管理」。</li>
+    <li>在「角色管理」新建角色（仅勾选 <code>accounts | view_user</code>），在「用户管理」新建普通用户并分配该角色。</li>
+    <li>换该普通用户登录：侧栏仅可见「系统概览」与「用户管理」；再用超管收回该角色权限，普通用户刷新后立刻 403 且菜单消失！</li>
+    <li>审查本里程碑改动：<code>git diff v0.4.0-accounts..v0.5.0-rbac</code>。</li>
+  </ol>
+</div>
+
+<div id="pager"></div>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

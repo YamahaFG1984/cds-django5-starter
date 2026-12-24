@@ -1,0 +1,65 @@
+{% extends "layouts/admin.html" %}
+
+{% block title %}角色管理 · CDS Django 5 Starter{% endblock %}
+{% block breadcrumbs %}<li>系统管理</li><li>角色管理</li>{% endblock %}
+
+{% block content %}
+<div class="space-y-4">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold">角色管理</h1>
+      <p class="text-sm text-base-content/70 mt-0.5">基于 Django 原生 Permission 组合角色权限，变更时自动失效 Redis 权限缓存。</p>
+    </div>
+    {% if perms.rbac.add_role %}
+      <button
+        type="button"
+        class="btn btn-primary btn-sm"
+        hx-get="{% url 'rbac:role_create' %}"
+        hx-target="#global-modal-body"
+        hx-swap="innerHTML"
+      >
+        + 新增角色
+      </button>
+    {% endif %}
+  </div>
+
+  <form
+    id="role-filter-form"
+    class="card bg-base-100 border border-base-300 shadow-sm p-3 flex flex-wrap items-center gap-3"
+    hx-get="{% url 'rbac:role_list' %}"
+    hx-target="#role-table-container"
+    hx-swap="innerHTML"
+    hx-push-url="true"
+    hx-trigger="submit, change from:select"
+  >
+    <input
+      type="search"
+      name="q"
+      value="{{ q }}"
+      placeholder="搜索角色编码 / 名称 / 描述..."
+      class="input input-bordered input-sm flex-1 min-w-52"
+      hx-get="{% url 'rbac:role_list' %}"
+      hx-target="#role-table-container"
+      hx-include="#role-filter-form"
+      hx-push-url="true"
+      hx-trigger="keyup changed delay:300ms, search"
+    >
+    <select name="status" class="select select-bordered select-sm">
+      <option value="">全部状态</option>
+      <option value="active" {% if status == "active" %}selected{% endif %}>启用</option>
+      <option value="inactive" {% if status == "inactive" %}selected{% endif %}>停用</option>
+    </select>
+    <button type="submit" class="btn btn-outline btn-sm">筛选</button>
+  </form>
+
+  <div
+    id="role-table-container"
+    hx-get="{% url 'rbac:role_list' %}"
+    hx-include="#role-filter-form"
+    hx-trigger="refreshTable from:body"
+    hx-swap="innerHTML"
+  >
+    {% include "rbac/partials/role_table.html" %}
+  </div>
+</div>
+{% endblock %}

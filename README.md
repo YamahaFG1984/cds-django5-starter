@@ -48,4 +48,5 @@ make dev                   # 启动本地开发服务（http://127.0.0.1:8000/�
 - [x] **M1** (`v0.2.0-bootstrap`) — Two Scoops 工程骨架与 PG17 / Redis7 容器基建
 - [x] **M2** (`v0.3.0-core-ui`) — `apps.core` 零入侵内核、AST 架构守卫与 HAT 布局壳
 - [x] **M3** (`v0.4.0-accounts`) — 自定义 `User`、Argon2、Redis 防爆破限流、个人中心与手机验证码登录预留
-- [ ] **M4–M9** — 详见 `docs/pm-roadmap.html` 与 `docs/spec/04-roadmap.md`
+- [x] **M4** (`v0.5.0-rbac`) — 轻量 RBAC、Redis 权限缓存精准失效、动态菜单与用户/角色 CRUD
+- [ ] **M5–M9** — 详见 `docs/pm-roadmap.html` 与 `docs/spec/04-roadmap.md`

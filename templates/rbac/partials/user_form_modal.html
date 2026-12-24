@@ -1,0 +1,81 @@
+<div class="space-y-4">
+  <h3 class="text-lg font-bold">
+    {% if mode == "create" %}新增用户{% else %}编辑用户 · @{{ target_user.username }}{% endif %}
+  </h3>
+
+  <form
+    method="post"
+    hx-post="{% if mode == 'create' %}{% url 'rbac:user_create' %}{% else %}{% url 'rbac:user_edit' target_user.pk %}{% endif %}"
+    hx-target="#global-modal-body"
+    hx-swap="innerHTML"
+    class="space-y-3"
+  >
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="alert alert-error text-sm py-2">
+        <span>{{ form.non_field_errors|join:" " }}</span>
+      </div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {% if mode == "create" %}
+        <label class="form-control w-full">
+          <div class="label py-1"><span class="label-text font-medium">{{ form.username.label }}</span></div>
+          {{ form.username }}
+          {% if form.username.errors %}<div class="label py-0.5"><span class="label-text-alt text-error">{{ form.username.errors|join:" " }}</span></div>{% endif %}
+        </label>
+      {% endif %}
+
+      <label class="form-control w-full">
+        <div class="label py-1"><span class="label-text font-medium">{{ form.display_name.label }}</span></div>
+        {{ form.display_name }}
+        {% if form.display_name.errors %}<div class="label py-0.5"><span class="label-text-alt text-error">{{ form.display_name.errors|join:" " }}</span></div>{% endif %}
+      </label>
+
+      <label class="form-control w-full">
+        <div class="label py-1"><span class="label-text font-medium">{{ form.email.label }}</span></div>
+        {{ form.email }}
+        {% if form.email.errors %}<div class="label py-0.5"><span class="label-text-alt text-error">{{ form.email.errors|join:" " }}</span></div>{% endif %}
+      </label>
+
+      <label class="form-control w-full">
+        <div class="label py-1"><span class="label-text font-medium">{{ form.phone.label }}</span></div>
+        {{ form.phone }}
+        {% if form.phone.errors %}<div class="label py-0.5"><span class="label-text-alt text-error">{{ form.phone.errors|join:" " }}</span></div>{% endif %}
+      </label>
+
+      {% if mode == "create" %}
+        <label class="form-control w-full sm:col-span-2">
+          <div class="label py-1"><span class="label-text font-medium">{{ form.password.label }}</span></div>
+          {{ form.password }}
+          {% if form.password.errors %}<div class="label py-0.5"><span class="label-text-alt text-error">{{ form.password.errors|join:" " }}</span></div>{% endif %}
+        </label>
+      {% endif %}
+    </div>
+
+    <label class="label cursor-pointer justify-start gap-2 p-0">
+      {{ form.is_active }}
+      <span class="label-text text-sm font-medium">{{ form.is_active.label }}</span>
+    </label>
+
+    <div class="space-y-1.5">
+      <div class="text-sm font-medium">{{ form.roles.label }}</div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto p-3 rounded-lg bg-base-200 border border-base-300">
+        {% for checkbox in form.roles %}
+          <label class="flex items-center gap-2 text-sm cursor-pointer">
+            {{ checkbox.tag }}
+            <span>{{ checkbox.choice_label }}</span>
+          </label>
+        {% empty %}
+          <span class="text-xs text-base-content/50">暂无可分配角色，请先在角色管理中创建。</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="modal-action pt-2">
+      <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('global-modal').close()">取消</button>
+      <button type="submit" class="btn btn-primary btn-sm">保存</button>
+    </div>
+  </form>
+</div>

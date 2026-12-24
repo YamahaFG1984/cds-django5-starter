@@ -8,7 +8,7 @@
 
 - **Name**: `cds-django5-starter`
 - **Goal**: Production-ready, **zero-invasion** general-purpose admin/backoffice starter scaffold built with **Django 5.2 LTS + PostgreSQL 17 + Redis 7 + HAT stack (HTMX 2 + Alpine.js 3 + Tailwind CSS v4 + DaisyUI v5)** following *Two Scoops of Django* principles.
-- **Current Milestone**: `M3` (`v0.4.0-accounts` — Custom `User` with PG partial-unique `phone` + pluggable SMS OTP login seam, Argon2, Redis login rate-limiting, profile/password self-service complete; `apps.rbac` starts in `M4`).
+- **Current Milestone**: `M4` (`v0.5.0-rbac` — Lightweight RBAC with `Role` -> native `auth.Permission`, `RBACPermissionBackend`, Redis perm cache with `on_commit` invalidation, dynamic sidebar menus, and User/Role HTMX CRUD complete; `apps.ui` CRUD kit + streaming CSV export starts in `M5`).
 
 ## 2. Non-Negotiable Architecture Red Lines
 
