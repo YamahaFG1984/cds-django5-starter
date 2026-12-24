@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A2 · 数据模型、缓存与 HAT 前端协议 — CDS Django 5 Starter</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="arch-data-ui">
+<div id="app">
+<aside id="sidebar"></aside>
+<main>
+
+<span class="chapter-eyebrow">架构师视角 · SAD 02</span>
+<h1>数据模型、PostgreSQL/Redis 策略与 HAT 前端协议</h1>
+<p class="lede">
+  数据表一旦上线迁移成本极高，前端交互协议一旦散乱后期页面风格就会失控。本文把 ER 模型、数据库规范、Redis Key 命名空间以及 HTMX/Alpine 协作契约一次定死。
+</p>
+
+<div class="goals">
+  <h4>本文档涵盖的关键技术规范</h4>
+  <ul>
+    <li>核心平台实体关系图（ER Diagram）与主键/索引/时区规范</li>
+    <li>PostgreSQL 17 事务与防 N+1 规范、Django 5 <code>STORAGES</code> 安全上传策略</li>
+    <li>Redis 7 命名空间规划：Cache、Session、登录限流、权限与配置精准失效</li>
+    <li>HAT 前端协议：<code>HX-Request</code> 局部切换、<code>HX-Trigger</code> Toast、全局异常降级与 Alpine 职责边界</li>
+  </ul>
+</div>
+
+<div id="chapter-toc"></div>
+
+<h2 id="er">1. 核心数据模型 ER 图</h2>
+
+<figure>
+<svg class="dgm" viewBox="0 0 780 410" role="img" aria-label="核心平台实体关系图：User、Role、Permission、DictType、DictItem、SystemSetting、AuditLog">
+  <!-- User -->
+  <rect class="bx-a" x="20" y="20" width="210" height="146" rx="10"/>
+  <text class="ttl on-a" x="34" y="42">accounts_user</text>
+  <text class="mono sm" x="34" y="64">id : BigAuto PK</text>
+  <text class="mono sm" x="34" y="81">public_id : UUID unique</text>
+  <text class="mono sm" x="34" y="98">username / email (uniq)</text>
+  <text class="mono sm" x="34" y="115">display_name / avatar</text>
+  <text class="mono sm" x="34" y="132">is_active / is_superuser</text>
+  <text class="mono sm" x="34" y="149">last_login_ip / timestamps</text>
+
+  <!-- Role -->
+  <rect class="bx-b" x="290" y="20" width="200" height="128" rx="10"/>
+  <text class="ttl on-b" x="304" y="42">rbac_role</text>
+  <text class="mono sm" x="304" y="64">id : BigAuto PK</text>
+  <text class="mono sm" x="304" y="81">code : CharField unique</text>
+  <text class="mono sm" x="304" y="98">name / description</text>
+  <text class="mono sm" x="304" y="115">is_active / is_builtin</text>
+  <text class="mono sm" x="304" y="132">timestamps</text>
+
+  <!-- auth_permission -->
+  <rect class="bx-d" x="550" y="20" width="210" height="108" rx="10"/>
+  <text class="ttl" x="564" y="42">auth_permission (原生)</text>
+  <text class="mono sm" x="564" y="64">id : Auto PK</text>
+  <text class="mono sm" x="564" y="81">content_type_id : FK</text>
+  <text class="mono sm" x="564" y="98">codename : CharField</text>
+  <text class="mono sm" x="564" y="115">name : CharField</text>
+
+  <!-- M2M links -->
+  <path class="ln-a" d="M232 76 H286" marker-end="url(#ar-a)" marker-start="url(#ar-a)"/>
+  <text class="sm on-a" x="259" y="68" text-anchor="middle">M2M</text>
+  <path class="ln-b" d="M492 76 H546" marker-end="url(#ar-b)" marker-start="url(#ar-b)"/>
+  <text class="sm on-b" x="519" y="68" text-anchor="middle">M2M</text>
+
+  <!-- AuditLog -->
+  <rect class="bx-r" x="20" y="220" width="230" height="168" rx="10"/>
+  <text class="ttl on-r" x="34" y="242">audit_auditlog</text>
+  <text class="mono sm" x="34" y="264">id : BigAuto PK</text>
+  <text class="mono sm" x="34" y="281">actor_id : FK(SET_NULL)</text>
+  <text class="mono sm" x="34" y="298">actor_username : snapshot</text>
+  <text class="mono sm" x="34" y="315">action / target_model</text>
+  <text class="mono sm" x="34" y="332">target_id / target_repr</text>
+  <text class="mono sm" x="34" y="349">changes : JSONB (Diff)</text>
+  <text class="mono sm" x="34" y="366">ip / ua / request_id / ts</text>
+
+  <path class="ln" d="M125 168 V216" marker-end="url(#ar)"/>
+  <text class="sm" x="148" y="198">1 : N</text>
+
+  <!-- DictType -->
+  <rect class="bx-p" x="290" y="220" width="205" height="114" rx="10"/>
+  <text class="ttl on-p" x="304" y="242">sysconfig_dicttype</text>
+  <text class="mono sm" x="304" y="264">id : BigAuto PK</text>
+  <text class="mono sm" x="304" y="281">code : CharField unique</text>
+  <text class="mono sm" x="304" y="298">name / description</text>
+  <text class="mono sm" x="304" y="315">is_active / timestamps</text>
+
+  <!-- DictItem -->
+  <rect class="bx-p" x="545" y="220" width="215" height="132" rx="10"/>
+  <text class="ttl on-p" x="559" y="242">sysconfig_dictitem</text>
+  <text class="mono sm" x="559" y="264">id : BigAuto PK</text>
+  <text class="mono sm" x="559" y="281">dict_type_id : FK(CASCADE)</text>
+  <text class="mono sm" x="559" y="298">value / label (uniq/type)</text>
+  <text class="mono sm" x="559" y="315">badge_style / sort_order</text>
+  <text class="mono sm" x="559" y="332">is_active / timestamps</text>
+
+  <path class="ln" d="M497 276 H541" marker-end="url(#ar)"/>
+  <text class="sm" x="519" y="268" text-anchor="middle">1 : N</text>
+
+  <!-- SystemSetting -->
+  <rect class="bx-g" x="290" y="348" width="470" height="52" rx="10"/>
+  <text class="ttl on-g" x="304" y="370">sysconfig_systemsetting</text>
+  <text class="mono sm" x="304" y="388">key (unique) · value_type (str|int|bool|json) · raw_value · is_secret · description · updated_at</text>
+</svg>
+<figcaption>图 4-1　核心平台 7 张主表（不含 Django 内置表与可选 apps.demo 示例表）</figcaption>
+</figure>
+
+<h2 id="pg-rules">2. PostgreSQL 17 与 Opt-in 模型规范</h2>
+
+<ul>
+  <li><strong>主键策略</strong>：默认 <code>DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"</code>，保证 PostgreSQL B-Tree 聚簇局部性与高 JOIN 效率；需要对外暴露 URL 标识防止遍历（IDOR）的模型，按需混入 <code>PublicIDModel</code>（增加独立 <code>public_id = UUIDField(default=uuid.uuid4, unique=True, db_index=True, editable=False)</code>）。</li>
+  <li><strong>时间与时区</strong>：强制 <code>USE_TZ = True</code>，<code>TIME_ZONE = "Asia/Shanghai"</code>。PostgreSQL 列类型均为 <code>timestamp with time zone</code>（库内存 UTC，模板按本地时区渲染）。</li>
+  <li><strong>索引与约束</strong>：高频查询列（<code>AuditLog.created_at</code>、<code>AuditLog.action</code>、<code>AuditLog.request_id</code>、<code>DictItem(dict_type, sort_order)</code>）显式在 <code>Meta.indexes</code> 声明；唯一性优先使用 <code>UniqueConstraint</code> 而非弃用的 <code>unique_together</code>。</li>
+  <li><strong>事务一致性</strong>：所有多步写操作使用 <code>@transaction.atomic</code>，缓存失效或外部副作用必须包裹在 <code>transaction.on_commit(...)</code> 中，防止事务回滚造成脏缓存。</li>
+  <li><strong>Django 5 <code>STORAGES</code> 与安全上传</strong>：统一在 <code>settings/base.py</code> 定义 <code>STORAGES</code>；<code>apps.core.storage</code> 提供扩展名白名单 + 字节大小上限 + <code>hashed_upload_to</code>（按日期 + UUID 重命名文件，杜绝路径穿越与中文乱码），未来切换 S3/OSS 只需替换 <code>STORAGES["default"]</code> 后端。</li>
+</ul>
+
+<h2 id="redis">3. Redis 7 Key 命名空间与失效策略</h2>
+
+<p>使用 Django 5.2 内置 <code>django.core.cache.backends.redis.RedisCache</code>（原因见 <a href="arch-adr.html#adr-006">ADR-006</a>），并严格区分 Key 前缀与 TTL，杜绝 Key 冲突与永久僵尸 Key：</p>
+
+<div class="tw">
+<table>
+  <thead>
+    <tr>
+      <th>用途</th>
+      <th>Key 模式（前缀由 <code>KEY_PREFIX="cds"</code> 自动注入）</th>
+      <th>TTL</th>
+      <th>主动失效时机</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>用户会话</strong></td>
+      <td><code>SESSION_ENGINE = cached_db</code>（Redis 加速 + PG 持久化兜底）</td>
+      <td>7 天（可配置）</td>
+      <td>登出、停用账号、强制下线</td>
+    </tr>
+    <tr>
+      <td><strong>登录防爆破限流</strong></td>
+      <td><code>ratelimit:login:ip:{ip}</code> / <code>ratelimit:login:acct:{id}</code></td>
+      <td>5 分钟滑动/窗口</td>
+      <td>登录成功立即清零账号计数</td>
+    </tr>
+    <tr>
+      <td><strong>用户有效权限集</strong></td>
+      <td><code>rbac:user_perms:{user_id}</code>（存储 <code>frozenset[str]</code>）</td>
+      <td>15 分钟</td>
+      <td>修改角色权限 / 分配用户角色 / 启停角色时，在 <code>on_commit</code> 精准删除受影响用户 Key</td>
+    </tr>
+    <tr>
+      <td><strong>数据字典缓存</strong></td>
+      <td><code>sysconfig:dict:{dict_code}</code></td>
+      <td>30 分钟</td>
+      <td><code>DictType</code> 或 <code>DictItem</code> 增删改提交后立即删除对应 <code>dict_code</code> Key</td>
+    </tr>
+    <tr>
+      <td><strong>系统配置缓存</strong></td>
+      <td><code>sysconfig:setting:{key}</code></td>
+      <td>30 分钟</td>
+      <td><code>SystemSetting</code> 更新提交后立即删除对应 <code>key</code></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="hat">4. HAT 前端栈协作与异常降级协议</h2>
+
+<p>HAT（<strong>H</strong>TMX + <strong>A</strong>lpine.js + <strong>T</strong>ailwind/DaisyUI）要想写出十年不乱的代码，核心在于<strong>划清三者职责边界</strong>：</p>
+
+<ul>
+  <li><strong>Tailwind v4 + DaisyUI v5</strong>：只负责视觉呈现与主题变量（<code>frontend/src/app.css</code> 经 CLI 编译至 <code>static/css/app.css</code>）。</li>
+  <li><strong>HTMX 2</strong>：负责<strong>一切服务端状态同步</strong>——搜索、筛选、分页、排序、拉取弹窗表单、提交保存、删除确认刷新。</li>
+  <li><strong>Alpine.js 3</strong>：只负责<strong>纯客户端短暂 UI 状态</strong>——侧边栏折叠、移动端抽屉开关、主题切换、Toast 倒计时消失、Modal 开关监听。严禁在 Alpine 里用 <code>fetch()</code> 写第二套业务 API 客户端。</li>
+</ul>
+
+<h3>4.1 整页与局部刷新双模渲染（<code>HTMXTemplateMixin</code>）</h3>
+
+<div class="code" data-lang="python" data-file="apps/core/views.py（局部响应协议）">
+<pre>
+class HTMXTemplateMixin:
+    """同一个 View 同时服务整页访问与 HTMX 局部刷新：
+    - 浏览器直接打开或刷新 F5 -> 渲染 template_name（继承 layouts/admin.html）
+    - HTMX 局部请求（request.htmx 且非 boosted）-> 仅渲染 partial_template_name
+    """
+    partial_template_name: str | None = None
+
+    def get_template_names(self) -> list[str]:
+        if getattr(self.request, "htmx", False) and not self.request.htmx.boosted:
+            if self.partial_template_name:
+                return [self.partial_template_name]
+        return super().get_template_names()
+</pre>
+</div>
+
+<h3>4.2 全局事件总线（<code>HX-Trigger</code> 标准事件名）</h3>
+
+<div class="tw">
+<table>
+  <thead>
+    <tr>
+      <th>HTTP 响应头事件</th>
+      <th>Payload 示例</th>
+      <th>前端响应动作（Alpine.js 监听）</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>showToast</code></td>
+      <td><code>{"level": "success", "message": "角色已更新"}</code></td>
+      <td>右上角弹出 DaisyUI Alert Toast，3.5 秒后自动淡出</td>
+    </tr>
+    <tr>
+      <td><code>closeModal</code></td>
+      <td><code>true</code></td>
+      <td>关闭全局 <code>&lt;dialog id="global-modal"&gt;</code> 并清空内容</td>
+    </tr>
+    <tr>
+      <td><code>refreshTable</code></td>
+      <td><code>{"target": "#data-table"}</code></td>
+      <td>触发当前列表容器重新拉取最新数据（保持现有筛选与页码）</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h3>4.3 HTMX CSRF 注入与全局异常降级协议</h3>
+
+<div class="code" data-lang="html" data-file="templates/layouts/base.html（CSRF 与错误监听）">
+<pre>
+{# 1. 所有 HTMX 非 GET 请求自动携带 Django CSRF Token #}
+&lt;body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'&gt;
+  ...
+  {# 2. 全局 Toast 容器：监听服务端下发的 showToast 事件与网络/500 错误 #}
+  &lt;div x-data="toastStore()" @show-toast.window="push($event.detail)"&gt;...&lt;/div&gt;
+&lt;/body&gt;
+</pre>
+</div>
+
+<div class="box warn">
+  <div class="t">&#9888; HTMX 异常处理铁律（避免整页错误污染局部 DOM）</div>
+  <ul>
+    <li><strong>401 / 未登录</strong>：中间件或装饰器检测到 <code>request.htmx</code> 时，不返回 302 登录页 HTML，而是返回 <code>204 + HX-Redirect: /accounts/login/?next=...</code>，强制整页跳转登录。</li>
+    <li><strong>403 / 无权限</strong>：检测到 <code>request.htmx</code> 时返回 <code>403 + HX-Reswap: none + HX-Trigger: {"showToast": {"level": "error", "message": "您没有执行该操作的权限"}}</code>，保持原页面完好并弹出红色提示。</li>
+    <li><strong>500 / 未捕获异常</strong>：生产模式记录含 <code>request_id</code> 的异常堆栈，对 HTMX 返回 <code>HX-Reswap: none</code> + 携带 <code>request_id</code> 的错误 Toast，绝不把 500 整页塞进表格或弹窗里。</li>
+  </ul>
+</div>
+
+<div id="pager"></div>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

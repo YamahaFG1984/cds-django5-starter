@@ -1,0 +1,36 @@
+# CDS Django 5 Starter
+
+> 一套融合《Two Scoops of Django》工程原则与 Django 5 社区最佳实践的**零入侵通用后台管理系统脚手架**。
+>
+> **技术栈**：Django 5.2 LTS · Python 3.12 (`uv`) · PostgreSQL 17 · Redis 7 · HTMX 2 · Alpine.js 3 · Tailwind CSS v4 · DaisyUI v5
+
+## 核心设计理念
+
+- **对业务零入侵**：核心底座（`core / ui / accounts / rbac / sysconfig / audit`）严禁反向依赖业务模块（由 AST 架构边界测试强制守卫）；新业务通过 `menus.py` / `widgets.py` 声明式接入，内置 `apps.demo` 可一键删除。
+- **现代 HAT 全栈架构**：服务端单一事实源渲染 HTML + HTMX 局部刷新/弹窗表单 + Alpine.js 轻量交互 + 本地化构建的 DaisyUI v5，无重型 SPA 包袱，内网离线 100% 可用。
+- **Day-1 防返工护栏**：自定义 `User`、`USE_TZ=True`（PG UTC 存储）、`USE_I18N=True`、Django 5 `STORAGES` 安全上传、`contextvars` 请求上下文、HTMX 异常降级、安全流式 CSV 导出、`services.py` 无 `HttpRequest` 耦合（为未来 Celery 与 `/api/v1/` 留缝）。
+- **文档先行 + Git Tag 闭环**：按 `M0–M9` 渐进式迭代，每步均配自动化测试、Annotated Git Tag 与学习导读文档。
+
+## 文档站点（支持 GitHub Pages 直出）
+
+本仓库 `docs/` 为零构建纯静态 HTML 站点（暖纸浅/深双主题）：
+
+- 本地直接打开：`open docs/index.html`
+- GitHub Pages 部署：仓库 **Settings → Pages → Source: Deploy from a branch → `main` / `/docs`**
+- 核心阅读入口：
+  - 产品经理（PRD）：`docs/prd-vision.html` · `docs/prd-features.html`
+  - 架构师（SAD & 12 ADR）：`docs/arch-overview.html` · `docs/arch-data-ui.html` · `docs/arch-adr.html`
+  - 项目经理（WBS & 闭环看板）：`docs/pm-roadmap.html`
+
+## AI 交叉审查入口（Codex / Claude Code）
+
+为方便后期使用 **Codex CLI** 或 **Claude Code** 进行增量交叉 Code Review，仓库内置了面向 AI 的精炼上下文层：
+
+- 根目录入口：[AGENTS.md](AGENTS.md)（单一事实源）与 [CLAUDE.md](CLAUDE.md)（引用 `@AGENTS.md`）
+- 高密度 Markdown 规格：[docs/spec/01-prd.md](docs/spec/01-prd.md) · [02-architecture.md](docs/spec/02-architecture.md) · [03-adrs.md](docs/spec/03-adrs.md) · [04-roadmap.md](docs/spec/04-roadmap.md)
+
+## 当前进度
+
+- [x] **M0** (`v0.1.0-docs`) — 文档先行、GitHub Pages 暖纸静态站与 AI 交叉审查上下文层
+- [ ] **M1** (`v0.2.0-bootstrap`) — Two Scoops 工程骨架与 PG17 / Redis7 容器基建
+- [ ] **M2–M9** — 详见 `docs/pm-roadmap.html` 与 `docs/spec/04-roadmap.md`

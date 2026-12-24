@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P1 · 产品愿景与零入侵红线 — CDS Django 5 Starter</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="prd-vision">
+<div id="app">
+<aside id="sidebar"></aside>
+<main>
+
+<span class="chapter-eyebrow">产品经理视角 · PRD 01</span>
+<h1>产品愿景、零入侵红线与范围边界</h1>
+<p class="lede">
+  优秀的脚手架不是把所有业务功能塞进一个巨型模板，而是把「每套后台都要重复造的轮子」做到极致稳定，
+  同时给未来未知的业务留出彻底干净的画布。
+</p>
+
+<div class="goals">
+  <h4>本文档解决的问题</h4>
+  <ul>
+    <li>定义 <code>cds-django5-starter</code> 的核心用户画像与典型使用场景</li>
+    <li>拆解现有 Django 后台方案的三类痛点，明确本产品的差异化定位</li>
+    <li>确立不可妥协的「零入侵五大产品红线」与「Day-1 防返工清单」</li>
+    <li>清晰划定 <strong>In-Scope（做什么）</strong> 与 <strong>Out-of-Scope（坚决不做什么）</strong>，防范范围蔓延</li>
+  </ul>
+</div>
+
+<div id="chapter-toc"></div>
+
+<h2 id="positioning">1. 产品定位与愿景</h2>
+
+<p>
+  <strong>CDS Django 5 Starter</strong> 是一款面向中小团队与独立全栈开发者的<strong>生产级通用后台管理系统脚手架</strong>。
+  当你准备启动一个新项目（如企业内部 ERP、内容运营后台、工单/资产管理系统、SaaS 运营台、数据管理平台）时，
+  无需再花 2–3 周重复搭建认证、RBAC、侧栏菜单、数据表格、弹窗表单、数据字典、审计日志和容器部署——
+  clone 本仓库、运行 <code>python manage.py start_module &lt;your_app&gt;</code>，第 1 天就能直接聚焦核心业务交付。
+</p>
+
+<div class="box key">
+  <div class="t">&#9733; 一句话产品定位</div>
+  <p>
+    <strong>「对业务零入侵、对开发零割裂、对生产 Day-1 就绪」的 Django 5.2 + HAT 通用后台底座。</strong>
+  </p>
+</div>
+
+<h2 id="personas">2. 目标用户画像与场景</h2>
+
+<div class="cards">
+  <div class="card">
+    <span class="ic">&#128104;&#8205;&#128187;</span>
+    <h4>独立开发者 / 创业全栈</h4>
+    <p>1–3 人需要同时搞定产品、后端、前端和运维。希望用一套 Python 技术栈快速交付美观、流畅的后台，不愿养重型 Vue/React SPA 工程。</p>
+  </div>
+  <div class="card">
+    <span class="ic">&#127970;</span>
+    <h4>中小研发团队后端主程</h4>
+    <p>需要为公司多个内部系统沉淀统一底座（统一认证、权限、审计、UI 规范与代码风格），要求新成员 1 天上手、老项目易于升级维护。</p>
+  </div>
+  <div class="card">
+    <span class="ic">&#128218;</span>
+    <h4>Django 5 进阶学习者</h4>
+    <p>想结合《Two Scoops of Django》与现代社区实践（uv、HTMX、Alpine.js、DaisyUI、Service/Selector 分层），通过真实渐进式里程碑与 Git Tag 掌握工程化落地。</p>
+  </div>
+</div>
+
+<h2 id="pain-points">3. 现有方案痛点与我们的破局点</h2>
+
+<div class="tw">
+<table>
+  <thead>
+    <tr>
+      <th>常见痛点类型</th>
+      <th>真实开发困境</th>
+      <th>CDS Starter 的解法</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>魔改 Django Admin</strong></td>
+      <td>初期很快，但一旦遇到复杂自定义页面、多步骤弹窗、非 Model 工作台或精细交互，就会陷入覆盖内部模板的泥潭，Django 跨大版本升级极易崩坏。</td>
+      <td>采用 <strong>DaisyUI v5 + HTMX + Alpine.js 独立自研后台界面</strong>，同时保留原生 <code>/admin/</code> 给超级管理员做紧急数据兜底，互不干扰。</td>
+    </tr>
+    <tr>
+      <td><strong>重型前后端分离 SPA</strong></td>
+      <td>后端写序列化器、权限、校验；前端再写路由、状态管理、表单校验和 TypeScript 类型。改一个字段动 6 个文件，小团队维护成本翻倍。</td>
+      <td>采用 Django 5 社区主流 <strong>HAT 栈</strong>：服务端单一事实源渲染 HTML 片段，HTMX 实现无刷新表格/弹窗，Alpine.js 处理本地微交互，零前端状态同步负担。</td>
+    </tr>
+    <tr>
+      <td><strong>高耦合“全家桶”模板</strong></td>
+      <td>菜单硬编码在 <code>base.html</code>、模型强制继承带业务字段的巨型基类、示例代码和核心代码互相 import，想删示例删不掉。</td>
+      <td><strong>零入侵架构</strong>：声明式 <code>Registry</code> 自动发现菜单与卡片，抽象模型全部 Opt-in，用 AST 架构测试和“卸载 <code>apps.demo</code> 测试”做自动化验证。</td>
+    </tr>
+    <tr>
+      <td><strong>玩具级 Demo 难上生产</strong></td>
+      <td>没做自定义 User、没开 <code>USE_TZ</code>、裸 <code>FileField</code>、HTMX 出错直接把 500 整页塞进表格、没有限流和健康探针。</td>
+      <td>把高返工成本项做成 <strong>Day-1 默认护栏</strong>，从 M1 起即按生产标准搭建配置、存储、安全与测试门禁。</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="redlines">4. 零入侵五大产品红线</h2>
+
+<p>这五条红线是后续所有架构设计与代码评审（含 Codex / Claude Code 交叉审查）的最高裁决标准，任何功能不得违背：</p>
+
+<ol>
+  <li><strong>红线一 · 零修改接入新业务</strong>：新增一个业务 App，只需在 <code>INSTALLED_APPS</code> 注册、挂载业务 URL、在 App 内编写 <code>menus.py</code> / <code>widgets.py</code>，<strong>绝不需要修改任何核心底座代码或全局布局模板</strong>。</li>
+  <li><strong>红线二 · 示例业务可一键彻底删除</strong>：内置参考模块 <code>apps.demo</code> 仅用于演示接入方式；将其从 <code>INSTALLED_APPS</code> 与路由移除后，核心底座的所有测试与界面必须 100% 正常运行。</li>
+  <li><strong>红线三 · 模型继承严格 Opt-in</strong>：平台提供的 <code>TimeStampedModel</code>、<code>UUIDModel</code>、<code>PublicIDModel</code>、<code>SoftDeleteModel</code> 均为可选 Mixin，不强制要求业务表继承统一祖先类。</li>
+  <li><strong>红线四 · 审计与配置显式接入</strong>：审计日志不通过隐藏的全局 Signal 静默劫持业务模型；数据字典与系统配置通过清晰的函数 / 模板标签按需调用。</li>
+  <li><strong>红线五 · 面向演进留缝不绑死</strong>：Service 层不耦合 <code>HttpRequest</code>，保留未来平滑接入 Celery 异步队列与 <code>/api/v1/</code>（Django Ninja / DRF）的能力。</li>
+</ol>
+
+<h2 id="scope">5. 产品范围边界（In-Scope vs Out-of-Scope）</h2>
+
+<div class="vs">
+  <div class="new">
+    <div class="h">&#9989; In-Scope · 本脚手架核心交付</div>
+    <div class="b">
+      <ul>
+        <li><strong>工程基建</strong>：Two Scoops 目录与分环境配置、<code>uv</code>、Docker Compose（PG17 + Redis7）、健康检查探针、CI 门禁、多阶段 Dockerfile。</li>
+        <li><strong>零入侵内核</strong>：Opt-in 模型 Mixin、<code>MenuRegistry</code> / <code>DashboardWidgetRegistry</code>、<code>RequestContext</code>、安全上传封装、HTMX 错误降级、<code>start_module</code> 生成器。</li>
+        <li><strong>认证与轻量 RBAC</strong>：自定义 User、Argon2、Redis Session 与登录限流、Role + 原生 Permission、权限缓存与动态菜单、用户/角色管理 CRUD。</li>
+        <li><strong>通用 UI 与 CRUD 套件</strong>：DaisyUI v5 布局壳、多主题切换、DataTable（搜索/筛选/排序/分页/批量）、Modal Form、Confirm Dialog、Toast、防注入 CSV 流式导出。</li>
+        <li><strong>字典与配置中心</strong>：<code>apps.sysconfig</code> 数据字典（含 Badge 标签渲染）+ 类型化动态系统配置（含敏感值脱敏与 Redis 缓存）。</li>
+        <li><strong>审计与可插拔工作台</strong>：<code>apps.audit</code> 操作审计日志（含 JSON Diff 对比抽屉）+ 可扩展仪表盘。</li>
+        <li><strong>可拔插参考示例</strong>：<code>apps.demo</code> 系统公告模块 + 零入侵卸载测试 + 完整人机双读文档。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="old">
+    <div class="h">&#10060; Out-of-Scope · 明确不做（防过度设计）</div>
+    <div class="b">
+      <ul>
+        <li><strong>强绑定多租户（Tenant ID）</strong>：单租户业务占比极高，不在核心表中强行注入 <code>tenant_id</code> 避免每条查询背负隔离复杂度（在 ADR 中提供扩展模式说明）。</li>
+        <li><strong>重型工作流 / 审批引擎</strong>：状态机与审批规则强依赖具体行业，不宜塞入通用脚手架。</li>
+        <li><strong>可视化低代码拖拽表单设计器</strong>：复杂度远超脚手架定位，且与 Django Form 强类型校验理念冲突。</li>
+        <li><strong>Celery / RabbitMQ 强依赖</strong>：保持 PG + Redis 极简部署拓扑，仅通过纯净 Service 层为异步任务预留无缝扩展缝。</li>
+        <li><strong>第三方 OAuth / 微信登录 / 短信支付</strong>：属于特定商业场景集成，留给派生业务按需引入 <code>django-allauth</code> 等成熟包。</li>
+        <li><strong>前端 SPA 框架（Vue / React）</strong>：违背 HAT 精简全栈定位，如未来有移动端/小程序需求再通过独立 <code>/api/v1/</code> 接入。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<h2 id="metrics">6. 成功度量标准</h2>
+
+<div class="tw">
+<table>
+  <thead>
+    <tr>
+      <th>维度</th>
+      <th>可量化验收指标</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>业务接入效率</strong></td>
+      <td>使用 <code>start_module</code> + <code>BaseCRUDMixin</code> 新增一个标准 CRUD 业务模块（含菜单、RBAC、导出、审计），业务代码量控制在 <strong>&lt; 150 行</strong>，且核心目录 <code>git diff</code> 为 <strong>0 行</strong>。</td>
+    </tr>
+    <tr>
+      <td><strong>冷启动体验</strong></td>
+      <td>新开发者拉取仓库后，按 <code>README.md</code> 3 条命令（起容器 → 同步依赖迁移 → 启动服务）在 <strong>5 分钟内</strong>看到可登录的完整后台。</td>
+    </tr>
+    <tr>
+      <td><strong>工程可靠性</strong></td>
+      <td>核心代码测试覆盖率 <strong>&ge; 85%</strong>；<code>ruff check</code>、<code>manage.py check --deploy</code>、AST 架构边界测试与零入侵卸载测试 <strong>100% 通过</strong>。</td>
+    </tr>
+    <tr>
+      <td><strong>文档与审查闭环</strong></td>
+      <td>全部 <code>M0–M9</code> 里程碑均具备对应 Annotated Git Tag、学习导读页与实时看板更新；Codex / Claude Code 读取 <code>AGENTS.md</code> 即可准确执行增量审查。</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<div id="pager"></div>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

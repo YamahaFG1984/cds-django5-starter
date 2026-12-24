@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A3 · 12 篇架构决策记录（ADR） — CDS Django 5 Starter</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="arch-adr">
+<div id="app">
+<aside id="sidebar"></aside>
+<main>
+
+<span class="chapter-eyebrow">架构师视角 · ADR 001–012</span>
+<h1>架构决策记录与技术取舍</h1>
+<p class="lede">
+  好的架构不是「堆砌最热门的技术」，而是把每一个关键取舍的<strong>背景、备选方案、放弃理由和已知代价</strong>摊在桌面上。
+  这 12 份 ADR 既是学习设计思维的教材，也是后续 Codex / Claude Code 交叉审查时的最高裁决依据。
+</p>
+
+<div class="goals">
+  <h4>如何阅读这 12 篇 ADR</h4>
+  <ul>
+    <li>每篇 ADR 都采用「左：放弃的备选方案 / 右：我们的决定」对照卡片呈现</li>
+    <li>配套纯文本摘要同步维护在 <code>docs/spec/03-adrs.md</code>，供外部 AI 审查时快速对齐</li>
+    <li>若未来派生业务场景变化（例如真的需要多租户或 SPA），查阅对应 ADR 即可明确演进路径</li>
+  </ul>
+</div>
+
+<div id="chapter-toc"></div>
+
+<!-- ADR-001 -->
+<h2 id="adr-001">ADR-001：采用 Python 3.12 + Django 5.2 LTS + uv</h2>
+<div class="adr-meta">
+  <span class="badge done">已采纳</span>
+  <span>生效阶段：M1</span>
+  <span>关联原则：长期支持 · 现代工具链</span>
+</div>
+<div class="vs">
+  <div class="old">
+    <div class="h">备选：Poetry / pip-tools / 系统 Python</div>
+    <div class="b">
+      <ul>
+        <li><code>pip + requirements.txt</code> 缺少统一跨平台锁文件，依赖解析慢且容易漂移。</li>
+        <li>Poetry 配置繁重，创建虚拟环境与解析依赖耗时较长，且不原生管理 Python 解释器版本。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="new">
+    <div class="h">采纳：uv + Python 3.12 + Django 5.2 LTS</div>
+    <div class="b">
+      <ul>
+        <li><strong>Django 5.2 是官方 LTS 版本</strong>（安全支持至 2028 年 4 月），非常适合作为企业级脚手架底座。</li>
+        <li><strong><code>uv</code> 是当前 Python/Django 社区事实标准</strong>：单二进制、毫秒级依赖解析、标准 <code>pyproject.toml + uv.lock</code>，还能自动下载隔离的 Python 3.12（彻底解决宿主机系统 Python 3.9 过老问题）。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ADR-002 -->
+<h2 id="adr-002">ADR-002：独立自研后台界面，保留原生 /admin/ 兜底</h2>
+<div class="adr-meta">
+  <span class="badge done">已采纳</span>
+  <span>生效阶段：M2</span>
+  <span>关联原则：可长期演进 · 体验可控</span>
+</div>
+<div class="vs">
+  <div class="old">
+    <div class="h">备选：重度魔改 Django Admin（如 django-unfold / Jazzmin）</div>
+    <div class="b">
+      <ul>
+        <li>Django Admin 本质是“面向开发者的数据库表编辑器”，强绑定 ModelAdmin 生命周期。</li>
+        <li>一旦业务需要多表联动弹窗、自定义工作台、精细字段权限或非 Model 报表页，魔改成本呈指数飙升，Django 升级极易破坏覆写模板。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="new">
+    <div class="h">采纳：DaisyUI + HTMX 自研业务后台 + 原生 /admin/ 仅给超管</div>
+    <div class="b">
+      <ul>
+        <li>业务人员日常操作走我们完全掌控的 DaisyUI 后台界面，交互自由、视觉现代、与业务零冲突。</li>
+        <li>保留 Django 原生 <code>/admin/</code>（生产环境可通过环境变量自定义隐藏路径）作为超管紧急修数据兜底工具，两全其美。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ADR-003 -->
+<h2 id="adr-003">ADR-003：采用 HAT 栈（HTMX + Alpine + DaisyUI）而非 SPA</h2>
+<div class="adr-meta">
+  <span class="badge done">已采纳</span>
+  <span>生效阶段：M2</span>
+  <span>关联原则：单一事实源 · 极致研发效率</span>
+</div>
+<div class="vs">
+  <div class="old">
+    <div class="h">备选：Vue 3 / React + DRF 前后端分离 SPA</div>
+    <div class="b">
+      <ul>
+        <li>同一份业务规则要写两遍：后端 Serializer + 权限 + 校验，前端 Store + Router + Form 校验 + 菜单守卫。</li>
+        <li>引入庞大的 <code>node_modules</code> 依赖链与前后端联调摩擦，中小团队与个人全栈维护成本翻倍。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="new">
+    <div class="h">采纳：HAT 渐进增强栈（Django 模板 + HTMX 2 + Alpine 3 + DaisyUI 5）</div>
+    <div class="b">
+      <ul>
+        <li><strong>服务端即单一事实源</strong>：权限、表单校验、HTML 渲染全部留在 Python/Django 一处。</li>
+        <li>HTMX 负责局部表格刷新与弹窗表单，Alpine.js 负责纯前端微交互（折叠栏/主题/Toast），兼得 SPA 流畅感与服务端渲染的简洁性。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<p><strong>已知代价与缓解</strong>：不适合离线重型图形编辑器或复杂前端拖拽看板；若未来需要移动端/小程序，通过预留的 <code>/api/v1/</code> 接入 Django Ninja 复用 <code>services.py</code>。</p>
+
+<!-- ADR-004 -->
+<h2 id="adr-004">ADR-004：Tailwind v4 + DaisyUI v5 本地 CLI 构建，JS 静态托管</h2>
+<div class="adr-meta">
+  <span class="badge done">已采纳</span>
+  <span>生效阶段：M2</span>
+  <span>关联原则：离线可用 · 零运行时 Node 依赖</span>
+</div>
+<div class="vs">
+  <div class="old">
+    <div class="h">备选：Play CDN 在线加载 / Vite 全家桶</div>
+    <div class="b">
+      <ul>
+        <li>CDN 在内网/私有化部署直接失效，且 Play CDN 无法做生产 Tree-Shaking（体积大、首屏闪烁）。</li>
+        <li>Vite 需要维护 HMR 代理插件、manifest 映射与复杂双开发服务器协调，杀鸡用牛刀。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="new">
+    <div class="h">采纳：@tailwindcss/cli 本地编译 + 固定版本 HTMX/Alpine 放入 static/</div>
+    <div class="b">
+      <ul>
+        <li><code>frontend/</code> 只保留极简 <code>package.json</code>，编译产出单一压缩文件 <code>static/css/app.css</code>，生产运行时<strong>完全不需要 Node.js</strong>。</li>
+        <li>HTMX 2 与 Alpine.js 3 固定版本存放在 <code>static/vendor/</code>，配合 WhiteNoise + ManifestStaticFilesStorage，离线与内网 100% 可用。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ADR-005 -->
+<h2 id="adr-005">ADR-005：轻量级 RBAC（基于 Django Permission 扩展 Role），不强绑多租户</h2>
+<div class="adr-meta">
+  <span class="badge done">已采纳</span>
+  <span>生效阶段：M4</span>
+  <span>关联原则：拥抱框架原生 · 业务零入侵</span>
+</div>
+<div class="vs">
+  <div class="old">
+    <div class="h">备选：完全自造权限表 / 强绑多租户 tenant_id</div>
+    <div class="b">
+      <ul>
+        <li>自造权限表会与 Django 原生 <code>@permission_required</code>、<code>has_perm()</code>、<code>/admin/</code> 彻底割裂。</li>
+        <li>强绑多租户会让单租户项目在每张业务表和每条查询上白白背负隔离负担，违背“对业务零入侵”。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="new">
+    <div class="h">采纳：Role 模型关联原生 auth.Permission + 自定义 Auth Backend + Redis 缓存</div>
+    <div class="b">
+      <ul>
+        <li>天然兼容 Django 自动为每个 Model 生成的 <code>add/change/delete/view</code> 及自定义 <code>Meta.permissions</code>，全站统一使用 <code>user.has_perm("app.codename")</code>。</li>
+        <li>相比内置 <code>auth.Group</code>，独立 <code>Role</code> 模型补齐了 <code>code</code>、<code>description</code>、<code>is_active</code>（一键停用角色）、<code>is_builtin</code> 与审计轨迹。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ADR-006 -->
+<h2 id="adr-006">ADR-006：优先使用 Django 5 原生 RedisCache 而非 django-redis</h2>
+<div class="adr-meta">
+  <span class="badge done">已采纳</span>
+  <span>生效阶段：M1</span>
+  <span>关联原则：少即是多 · 贴近官方主线</span>
+</div>
+<div class="vs">
+  <div class="old">
+    <div class="h">备选：第三方 django-redis</div>
+    <div class="b">
+      <ul>
+        <li>历史上 Django 3.x 没有内置 Redis 后端才必须装 <code>django-redis</code>；如今引入额外一层第三方封装会在 Django 大版本升级时增加兼容等待成本。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="new">
+    <div class="h">采纳：django.core.cache.backends.redis.RedisCache（底层 redis-py）</div>
+    <div class="b">
+      <ul>
+        <li>Django 4.0+ 官方内置，Django 5.2 原生支持连接池与 <code>hiredis</code> 加速，零额外第三方缓存中间件依赖。</li>
+        <li>缓存失效按明确 Key（用户 ID / 字典码 / 配置键）精准删除，不依赖危险的 <code>KEYS *</code> 通配符扫描。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ADR-007 -->
+<h2 id="adr-007">ADR-007：精简 Service + Selector 分层（Service 严禁耦合 HttpRequest）</h2>
+<div class="adr-meta">
+  <span class="badge done">已采纳</span>
+  <span>生效阶段：M2</span>
+  <span>关联原则：Two Scoops · 可测试 · 可扩展</span>
+</div>
+<div class="vs">
+  <div class="old">
+    <div class="h">备选：把逻辑堆进 View / 照搬 Java 重型 DDD（Repository + UnitOfWork）</div>
+    <div class="b">
+      <ul>
+        <li>逻辑堆进 View 会导致无法被 CLI、定时任务或未来 API 复用，且必须走整条 HTTP 栈才能做单元测试。</li>
+        <li>在 Django ORM 外再包一层 Repository 反而阉割了 <code>QuerySet</code> 链式组合、<code>select_related</code> 与原子更新优势。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="new">
+    <div class="h">采纳：薄 View + Form 校验 + services.py（写）+ selectors.py（读）</div>
+    <div class="b">
+      <ul>
+        <li>完全拥抱 Django ORM 生产力，同时把事务、缓存失效、审计日志收敛在纯 Python 的 <code>services.py</code>。</li>
+        <li><strong>铁律</strong>：<code>services.py</code> 绝不接收 <code>HttpRequest</code>，保证将来零重构接入 Celery 或 Django Ninja。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ADR-008 -->
+<h2 id="adr-008">ADR-008：声明式 Registry 自动发现机制实现业务零入侵</h2>
+<div class="adr-meta">
+  <span class="badge done">已采纳</span>
+  <span>生效阶段：M2</span>
+  <span>关联原则：开闭原则（OCP）· 插件化</span>
+</div>
+<div class="vs">
+  <div class="old">
+    <div class="h">备选：菜单存数据库维护 / 在 base.html 中硬编码侧边栏</div>
+    <div class="b">
+      <ul>
+        <li>硬编码在模板里意味着每次加减业务模块都要改核心文件，极易合并冲突。</li>
+        <li>把路由菜单放数据库会导致代码与数据库状态分裂（新部署环境必须额外跑脚本灌菜单数据，且难以做代码审查）。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="new">
+    <div class="h">采纳：代码即菜单（MenuRegistry + autodiscover_modules("menus")）</div>
+    <div class="b">
+      <ul>
+        <li>业务 App 自己声明 <code>menus.py</code> 与 <code>widgets.py</code>，随代码版本化、随测试验证、随 App 删除自动消失。</li>
+        <li>菜单展示权限直接复用 <code>permission="app.view_xxx"</code>，由动态 RBAC 实时控制可见性，零数据同步负担。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ADR-009 -->
+<h2 id="adr-009">ADR-009：显式服务层审计日志（配合 contextvars），拒绝全局 Signal 魔法</h2>
+<div class="adr-meta">
+  <span class="badge done">已采纳</span>
+  <span>生效阶段：M7</span>
+  <span>关联原则：显式优于隐式（Zen of Python）</span>
+</div>
+<div class="vs">
+  <div class="old">
+    <div class="h">备选：监听全局 post_save / post_delete Signal 自动写审计</div>
+    <div class="b">
+      <ul>
+        <li><code>QuerySet.update()</code>、<code>bulk_create()</code> 与 M2M 变更不会触发普通 <code>post_save</code>，极易产生审计漏记。</li>
+        <li>测试数据初始化（Factory / Fixtures）和数据库迁移期间会误触发海量垃圾日志，且难以表达“重置密码”“批量授权”等高层业务语义。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="new">
+    <div class="h">采纳：显式 record_audit() Service + RequestContext(contextvars) 自动补全</div>
+    <div class="b">
+      <ul>
+        <li>在 <code>services.py</code> 关键写操作末尾显式调用 <code>record_audit()</code>，精确记录业务动作语义与字段级 JSON Diff（且自动屏蔽敏感字段）。</li>
+        <li>通过 <code>RequestContextMiddleware</code> 写入的 <code>contextvars</code> 自动补全 <code>ip_address</code>、<code>user_agent</code>、<code>request_id</code>，调用方无需透传 <code>request</code>。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ADR-010 -->
+<h2 id="adr-010">ADR-010：测试与质量门禁体系（pytest-django + factory-boy + ruff + AST 守卫）</h2>
+<div class="adr-meta">
+  <span class="badge done">已采纳</span>
+  <span>生效阶段：M1 &amp; M2</span>
+  <span>关联原则：可执行文档 · AI 交叉审查护栏</span>
+</div>
+<div class="vs">
+  <div class="old">
+    <div class="h">备选：仅用 unittest + Black/Flake8/isort 多工具拼装</div>
+    <div class="b">
+      <ul>
+        <li>多套 Lint/Format 工具配置分散且运行慢；纯手工口头约定架构边界很容易在迭代中被打破。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="new">
+    <div class="h">采纳：ruff 一体化检查 + pytest-django + factory-boy + AST 架构测试</div>
+    <div class="b">
+      <ul>
+        <li><code>ruff</code> 单工具替代 flake8 + isort + black + pyupgrade，毫秒级反馈。</li>
+        <li>独立 <code>config/settings/test.py</code>（切换快速 MD5 密码哈希与本地内存缓存加速单测）+ <code>tests/test_architecture.py</code> 自动守卫核心层零业务依赖。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ADR-011 -->
+<h2 id="adr-011">ADR-011：Day-1 防返工护栏（BigAutoField + PublicIDModel、USE_TZ/I18N、STORAGES）</h2>
+<div class="adr-meta">
+  <span class="badge done">已采纳</span>
+  <span>生效阶段：M1 &amp; M2</span>
+  <span>关联原则：低成本前置 · 消除不可逆迁移痛点</span>
+</div>
+<div class="vs">
+  <div class="old">
+    <div class="h">备选：全表 UUID 主键 / 后期再补时区与对象存储抽象</div>
+    <div class="b">
+      <ul>
+        <li>PostgreSQL 全表随机 UUIDv4 作主键会引发 B-Tree 页分裂与索引膨胀；但直接把自增 ID 暴露在 URL 又会泄露业务量与增加 IDOR 风险。</li>
+        <li>上线后再把 naive datetime 改 <code>USE_TZ=True</code> 或重构散落的裸 <code>FileField</code> 是经典生产噩梦。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="new">
+    <div class="h">采纳：内部 BigAutoField + 可选 PublicIDModel + Day-1 时区/国际化/STORAGES</div>
+    <div class="b">
+      <ul>
+        <li>内部关联与排序享受 <code>BigAutoField</code> 最优性能，需要对外隐藏序号的表按需混入 <code>PublicIDModel</code>。</li>
+        <li>Day-1 启用 <code>USE_TZ=True</code>、<code>USE_I18N=True</code>、Django 5 <code>STORAGES</code> 与安全上传校验工具，后续切换 S3/OSS 只需改配置。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ADR-012 -->
+<h2 id="adr-012">ADR-012：轻量 apps.sysconfig（字典与配置中心）与安全流式 CSV 导出</h2>
+<div class="adr-meta">
+  <span class="badge done">已采纳</span>
+  <span>生效阶段：M5 &amp; M6</span>
+  <span>关联原则：高频共性沉淀 · 零外部依赖</span>
+</div>
+<div class="vs">
+  <div class="old">
+    <div class="h">备选：硬编码枚举 / 每次调参数改 .env 重启 / 内存一次性拼 Excel</div>
+    <div class="b">
+      <ul>
+        <li>运营级动态配置（站点名称、公告开关、登录阈值）靠改 <code>.env</code> 重启服务极其低效；各业务自建枚举导致前端徽章风格五花八门。</li>
+        <li>导出几万行数据时在内存里一次性拼接 <code>openpyxl</code> 极易 OOM，且未转义单元格存在 CSV 公式注入（Excel DDE）安全漏洞。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="new">
+    <div class="h">采纳：apps.sysconfig（Redis 缓存）+ BaseCRUDMixin 流式 CSV 导出钩子</div>
+    <div class="b">
+      <ul>
+        <li><code>DictType/DictItem</code> 统一枚举与 DaisyUI Badge 样式；<code>SystemSetting</code> 支持类型化动态参数与敏感脱敏，修改自动失效缓存并记审计。</li>
+        <li><code>BaseCRUDMixin</code> 预留 <code>export_fields</code> 声明，基于 <code>StreamingHttpResponse</code> + <code>queryset.iterator()</code> 低内存流式导出，并内置 CSV 注入转义。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div id="pager"></div>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PM · WBS、工期排期与闭环看板 — CDS Django 5 Starter</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="pm-roadmap">
+<div id="app">
+<aside id="sidebar"></aside>
+<main>
+
+<span class="chapter-eyebrow">项目经理视角 · WBS &amp; Delivery Plan</span>
+<h1>WBS 工作分解、工期排期与闭环追踪看板</h1>
+<p class="lede">
+  一个脚手架既要能直接投入生产，又要成为循序渐进的学习路径，就必须拆成<strong>粒度均匀、前后因果清晰、每步都能独立运行验收</strong>的微里程碑。
+  每完成一步，都在这里回填状态、Git Tag、测试数与学习导读链接，实现端到端文档闭环。
+</p>
+
+<div class="goals">
+  <h4>项目治理核心规则</h4>
+  <ul>
+    <li>总计 <strong>10 个里程碑（M0–M9）</strong>，预估总研发与文档闭环周期约 <strong>14–16 个标准工作日（人日）</strong></li>
+    <li>每个里程碑必须满足统一 <strong>Definition of Done（DoD）</strong> 才允许打 Annotated Git Tag</li>
+    <li>支持随时使用 <code>git diff &lt;prev-tag&gt;..&lt;curr-tag&gt;</code> 配合 <code>AGENTS.md</code> 交给 Codex / Claude Code 做增量交叉审查</li>
+  </ul>
+</div>
+
+<div id="chapter-toc"></div>
+
+<h2 id="board">1. 里程碑闭环追踪看板（实时更新）</h2>
+
+<div class="tw">
+<table>
+  <thead>
+    <tr>
+      <th>里程碑</th>
+      <th>状态</th>
+      <th>Git Tag</th>
+      <th>核心目标</th>
+      <th>验证结果 / 测试数</th>
+      <th>学习导读</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>M0</strong></td>
+      <td><span class="badge done">已完成</span></td>
+      <td><code>v0.1.0-docs</code></td>
+      <td>三角色文档站（PRD / SAD / 12 ADR / WBS）+ AI 审查层（<code>AGENTS.md</code> / <code>CLAUDE.md</code> / <code>docs/spec/</code>）</td>
+      <td>全站零断链 · HTML 校验通过</td>
+      <td><a href="index.html">文档首页</a></td>
+    </tr>
+    <tr>
+      <td><strong>M1</strong></td>
+      <td><span class="badge todo">待开始</span></td>
+      <td><code>v0.2.0-bootstrap</code></td>
+      <td><code>uv</code> + Python 3.12 + Django 5.2 + 分环境配置 + PG17/Redis7 Docker + 健康探针 + <code>ruff/pytest</code></td>
+      <td>—</td>
+      <td>待闭环发布</td>
+    </tr>
+    <tr>
+      <td><strong>M2</strong></td>
+      <td><span class="badge todo">待开始</span></td>
+      <td><code>v0.3.0-core-ui</code></td>
+      <td><code>apps.core</code>（Mixins/Registry/Context/Storage/HTMX 错误协议）+ AST 边界测试 + DaisyUI v5 布局壳</td>
+      <td>—</td>
+      <td>待闭环发布</td>
+    </tr>
+    <tr>
+      <td><strong>M3</strong></td>
+      <td><span class="badge todo">待开始</span></td>
+      <td><code>v0.4.0-accounts</code></td>
+      <td>自定义 <code>User</code>、Argon2、登录/登出/改密/个人资料、Redis Session、Redis 登录限流</td>
+      <td>—</td>
+      <td>待闭环发布</td>
+    </tr>
+    <tr>
+      <td><strong>M4</strong></td>
+      <td><span class="badge todo">待开始</span></td>
+      <td><code>v0.5.0-rbac</code></td>
+      <td>轻量 RBAC（<code>Role</code> + 原生 <code>Permission</code>）、Redis 权限缓存失效、动态权限菜单、用户与角色 CRUD</td>
+      <td>—</td>
+      <td>待闭环发布</td>
+    </tr>
+    <tr>
+      <td><strong>M5</strong></td>
+      <td><span class="badge todo">待开始</span></td>
+      <td><code>v0.6.0-crud-kit</code></td>
+      <td><code>apps.ui</code> 组件库（DataTable / Modal / Confirm / StatCard）+ <code>BaseCRUDMixin</code> + 流式 CSV 安全导出</td>
+      <td>—</td>
+      <td>待闭环发布</td>
+    </tr>
+    <tr>
+      <td><strong>M6</strong></td>
+      <td><span class="badge todo">待开始</span></td>
+      <td><code>v0.7.0-sysconfig</code></td>
+      <td><code>apps.sysconfig</code> 数据字典（<code>DictType/DictItem</code> + <code>dict_badge</code>）与系统配置中心（脱敏 + Redis 缓存）</td>
+      <td>—</td>
+      <td>待闭环发布</td>
+    </tr>
+    <tr>
+      <td><strong>M7</strong></td>
+      <td><span class="badge todo">待开始</span></td>
+      <td><code>v0.8.0-audit-dashboard</code></td>
+      <td><code>apps.audit</code> 操作审计日志（JSON Diff 对比抽屉）+ <code>DashboardWidgetRegistry</code> 可插拔工作台</td>
+      <td>—</td>
+      <td>待闭环发布</td>
+    </tr>
+    <tr>
+      <td><strong>M8</strong></td>
+      <td><span class="badge todo">待开始</span></td>
+      <td><code>v0.9.0-demo-plugin</code></td>
+      <td><code>apps.demo</code> 可拔插业务参考模块 + <code>manage.py start_module</code> 脚手架生成器 + 零入侵卸载专项测试</td>
+      <td>—</td>
+      <td>待闭环发布</td>
+    </tr>
+    <tr>
+      <td><strong>M9</strong></td>
+      <td><span class="badge todo">待开始</span></td>
+      <td><code>v1.0.0</code></td>
+      <td>多阶段生产 <code>Dockerfile</code>、<code>check --deploy</code> 安全加固、结构化日志、GitHub Actions CI、终态文档验收</td>
+      <td>—</td>
+      <td>待闭环发布</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="wbs">2. 依赖拓扑与详细工期排期（WBS）</h2>
+
+<figure>
+<svg class="dgm" viewBox="0 0 780 230" role="img" aria-label="M0 至 M9 里程碑关键路径与依赖关系">
+  <rect class="bx-g" x="15"  y="28" width="115" height="50" rx="8"/><text class="ttl on-g" x="72" y="50" text-anchor="middle">M0 文档先行</text><text class="sm" x="72" y="68" text-anchor="middle">1.0d · v0.1.0</text>
+  <rect class="bx-b" x="165" y="28" width="115" height="50" rx="8"/><text class="ttl on-b" x="222" y="50" text-anchor="middle">M1 工程基建</text><text class="sm" x="222" y="68" text-anchor="middle">1.0d · v0.2.0</text>
+  <rect class="bx-a" x="315" y="28" width="125" height="50" rx="8"/><text class="ttl on-a" x="377" y="50" text-anchor="middle">M2 内核与UI壳</text><text class="sm" x="377" y="68" text-anchor="middle">2.0d · v0.3.0</text>
+  <rect class="bx"   x="475" y="28" width="125" height="50" rx="8"/><text class="ttl" x="537" y="50" text-anchor="middle">M3 账号与安全</text><text class="sm" x="537" y="68" text-anchor="middle">1.5d · v0.4.0</text>
+  <rect class="bx"   x="635" y="28" width="130" height="50" rx="8"/><text class="ttl" x="700" y="50" text-anchor="middle">M4 轻量 RBAC</text><text class="sm" x="700" y="68" text-anchor="middle">2.0d · v0.5.0</text>
+
+  <path class="ln" d="M132 53 H161" marker-end="url(#ar)"/>
+  <path class="ln" d="M282 53 H311" marker-end="url(#ar)"/>
+  <path class="ln" d="M442 53 H471" marker-end="url(#ar)"/>
+  <path class="ln" d="M602 53 H631" marker-end="url(#ar)"/>
+
+  <path class="ln-a" d="M700 80 V106 H72 V132" marker-end="url(#ar-a)"/>
+
+  <rect class="bx"   x="15"  y="136" width="125" height="50" rx="8"/><text class="ttl" x="77" y="158" text-anchor="middle">M5 CRUD/导出</text><text class="sm" x="77" y="176" text-anchor="middle">2.0d · v0.6.0</text>
+  <rect class="bx-p" x="175" y="136" width="125" height="50" rx="8"/><text class="ttl on-p" x="237" y="158" text-anchor="middle">M6 字典/配置</text><text class="sm" x="237" y="176" text-anchor="middle">1.5d · v0.7.0</text>
+  <rect class="bx"   x="335" y="136" width="125" height="50" rx="8"/><text class="ttl" x="397" y="158" text-anchor="middle">M7 审计/工作台</text><text class="sm" x="397" y="176" text-anchor="middle">1.5d · v0.8.0</text>
+  <rect class="bx-a" x="495" y="136" width="125" height="50" rx="8"/><text class="ttl on-a" x="557" y="158" text-anchor="middle">M8 示例与CLI</text><text class="sm" x="557" y="176" text-anchor="middle">1.5d · v0.9.0</text>
+  <rect class="bx-g" x="650" y="136" width="115" height="50" rx="8"/><text class="ttl on-g" x="707" y="158" text-anchor="middle">M9 生产发布</text><text class="sm" x="707" y="176" text-anchor="middle">1.5d · v1.0.0</text>
+
+  <path class="ln" d="M142 161 H171" marker-end="url(#ar)"/>
+  <path class="ln" d="M302 161 H331" marker-end="url(#ar)"/>
+  <path class="ln" d="M462 161 H491" marker-end="url(#ar)"/>
+  <path class="ln" d="M622 161 H646" marker-end="url(#ar)"/>
+
+  <text class="sm" x="390" y="216" text-anchor="middle">合计预估：15.5 人日（每个里程碑 1–2 天独立交付、测试、打 Tag 与文档闭环）</text>
+</svg>
+<figcaption>图 5-1　M0–M9 渐进式交付关键路径与工期分配</figcaption>
+</figure>
+
+<div class="tw">
+<table>
+  <thead>
+    <tr>
+      <th>里程碑</th>
+      <th>预估工期</th>
+      <th>前置依赖</th>
+      <th>关键 WBS 任务拆解</th>
+      <th>核心学习要点</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>M0</strong></td>
+      <td>1.0 人日</td>
+      <td>无</td>
+      <td>搭建暖纸双主题 <code>docs/</code>；编写 PRD / SAD / 12 ADR / WBS；编写 <code>AGENTS.md</code> / <code>CLAUDE.md</code> / <code>docs/spec/</code>；验收零断链并打 Tag。</td>
+      <td>文档先行方法论、ADR 写作、AI 交叉审查上下文设计</td>
+    </tr>
+    <tr>
+      <td><strong>M1</strong></td>
+      <td>1.0 人日</td>
+      <td>M0</td>
+      <td>安装 <code>uv</code> 托管 Python 3.12；初始化 Django 5.2；拆分 <code>settings/{base,local,test,production}</code>；配置 PG17/Redis7 <code>compose.yml</code>、<code>USE_TZ/I18N/STORAGES</code>、<code>/healthz</code> &amp; <code>/readyz</code>、<code>Makefile</code>。</td>
+      <td>Two Scoops 分环境配置、12-Factor、Django 5 原生 RedisCache 与容器编排</td>
+    </tr>
+    <tr>
+      <td><strong>M2</strong></td>
+      <td>2.0 人日</td>
+      <td>M1</td>
+      <td>实现 <code>apps.core</code>（4 种 Opt-in Mixin、<code>MenuRegistry</code>、<code>RequestContextMiddleware</code>、安全上传、<code>HTMXTemplateMixin</code> + 错误降级）；写 <code>test_architecture.py</code>；搭建 Tailwind v4 + DaisyUI v5 与后台主壳。</td>
+      <td>Python <code>contextvars</code>、<code>autodiscover_modules</code>、AST 架构测试与 HAT 布局</td>
+    </tr>
+    <tr>
+      <td><strong>M3</strong></td>
+      <td>1.5 人日</td>
+      <td>M2</td>
+      <td>实现自定义 <code>User</code>（Day-1 迁移）、Argon2 哈希、邮箱/用户名双认证后端、Redis 登录防爆破限流、登录/改密/个人资料页、安全响应头。</td>
+      <td>Custom User 最佳实践、认证后端扩展、Redis 滑动/计数限流</td>
+    </tr>
+    <tr>
+      <td><strong>M4</strong></td>
+      <td>2.0 人日</td>
+      <td>M3</td>
+      <td>实现 <code>Role</code> 模型与权限 Backend、Redis 权限缓存及 <code>transaction.on_commit</code> 精准失效、菜单动态权限过滤、用户与角色管理 HTMX CRUD。</td>
+      <td>基于原生 Permission 扩展 RBAC、防止权限缓存脏读与 N+1 查询</td>
+    </tr>
+    <tr>
+      <td><strong>M5</strong></td>
+      <td>2.0 人日</td>
+      <td>M4</td>
+      <td>封装 <code>apps.ui</code> 通用组件（DataTable / 表单字段 / Modal / Confirm / StatCard）、抽象 <code>BaseCRUDMixin</code>、实现防公式注入的 <code>StreamingHttpResponse</code> CSV 导出。</td>
+      <td>Django 模板组件化、HTMX URL 状态同步、流式导出与安全转义</td>
+    </tr>
+    <tr>
+      <td><strong>M6</strong></td>
+      <td>1.5 人日</td>
+      <td>M5</td>
+      <td>实现 <code>apps.sysconfig</code>（<code>DictType/DictItem</code> + <code>dict_badge</code> 标签、<code>SystemSetting</code> 类型化读取与敏感值脱敏）、Redis 缓存自动失效与管理界面。</td>
+      <td>通用字典建模、类型安全配置读取、缓存一致性与敏感字段保护</td>
+    </tr>
+    <tr>
+      <td><strong>M7</strong></td>
+      <td>1.5 人日</td>
+      <td>M6</td>
+      <td>实现 <code>apps.audit</code>（<code>AuditLog</code> + JSON Diff 工具 + 关联 <code>RequestContext</code> + 只读查询抽屉）；实现 <code>DashboardWidgetRegistry</code> 与可插拔工作台。</td>
+      <td>显式服务层审计、JSONB 索引优化与动态插件化工作台</td>
+    </tr>
+    <tr>
+      <td><strong>M8</strong></td>
+      <td>1.5 人日</td>
+      <td>M7</td>
+      <td>开发 <code>apps.demo</code>（系统公告管理完整示范）；实现 <code>manage.py start_module &lt;name&gt;</code>；编写“卸载 <code>apps.demo</code> 后核心测试全绿”专项测试。</td>
+      <td>自定义 Django Management Command、插件化架构实证验证</td>
+    </tr>
+    <tr>
+      <td><strong>M9</strong></td>
+      <td>1.5 人日</td>
+      <td>M8</td>
+      <td>编写多阶段生产 <code>Dockerfile</code>、完善结构化 JSON 日志与 <code>check --deploy</code>、配置 GitHub Actions CI、全量回归与文档终态校对发布 <code>v1.0.0</code>。</td>
+      <td>多阶段镜像瘦身、非 root 安全运行、生产部署审计与 CI 自动化</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="dod">3. 质量门禁（Definition of Done）与 Git Tag 规范</h2>
+
+<p>任何里程碑未满足以下 5 项条件，不得宣布完成或打 Tag：</p>
+
+<ol>
+  <li><strong>静态与配置检查归零</strong>：<code>uv run ruff check .</code>、<code>uv run ruff format --check .</code>、<code>uv run python manage.py check</code> 全部退出码为 0。</li>
+  <li><strong>自动化测试全绿</strong>：<code>uv run pytest</code> 100% 通过，包含新功能的正常路径、权限拦截、边界异常与 HTMX 局部响应测试；M2 起必含 <code>tests/test_architecture.py</code>。</li>
+  <li><strong>前端构建无告警</strong>：涉及模板或样式改动时重新编译 <code>static/css/app.css</code>，无未提交的构建漂移。</li>
+  <li><strong>文档三处同步闭环</strong>：
+    <ul>
+      <li>新增该里程碑学习导读页 <code>docs/m0X-*.html</code>（并在 <code>docs/assets/site.js</code> 解锁链接）；</li>
+      <li>更新本页（<code>docs/pm-roadmap.html</code>）的看板状态、测试数与导读链接；</li>
+      <li>更新 <code>docs/spec/04-roadmap.md</code> 供 Codex / Claude Code 下次交叉审查使用。</li>
+    </ul>
+  </li>
+  <li><strong>Annotated Git Tag 留痕</strong>：使用 <code>git tag -a v0.X.0-&lt;slug&gt; -m "..."</code> 记录本里程碑范围、关键文件与测试通过数。</li>
+</ol>
+
+<h2 id="risks">4. 风险登记册与缓解策略</h2>
+
+<div class="tw">
+<table>
+  <thead>
+    <tr>
+      <th>编号</th>
+      <th>潜在风险</th>
+      <th>影响 / 概率</th>
+      <th>预防与缓解措施</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>R-01</code></td>
+      <td>Tailwind v4 与 DaisyUI v5 语法变化（CSS-first <code>@import "tailwindcss"; @plugin "daisyui";</code>）与旧版 v3 配置不兼容。</td>
+      <td><span class="badge wip">中 / 中</span></td>
+      <td>在 M2 锁死 <code>frontend/package-lock.json</code> 版本，使用纯 CSS 入口并通过 <code>make css</code> + CI 验证产物构建。</td>
+    </tr>
+    <tr>
+      <td><code>R-02</code></td>
+      <td>权限缓存或配置缓存忘记失效导致“改了角色/配置却不生效”的幽灵 Bug。</td>
+      <td><span class="badge danger">高 / 中</span></td>
+      <td>所有写操作强制经由 <code>services.py</code>，统一在 <code>transaction.on_commit</code> 清理精准 Key，并编写专门的“修改后立即生效”集成测试。</td>
+    </tr>
+    <tr>
+      <td><code>R-03</code></td>
+      <td>随着功能增多，无意中在核心平台代码里写死了 <code>apps.demo</code> 逻辑，破坏零入侵承诺。</td>
+      <td><span class="badge danger">高 / 低</span></td>
+      <td>M2 落地 AST 架构边界测试 + M8 落地“卸载 <code>apps.demo</code> 跑核心测试”的双重自动化护栏。</td>
+    </tr>
+    <tr>
+      <td><code>R-04</code></td>
+      <td>人类 HTML 文档与 AI Markdown 规格（<code>docs/spec/</code>）随着代码迭代产生内容漂移。</td>
+      <td><span class="badge wip">中 / 中</span></td>
+      <td>将“同步更新 HTML 看板 + <code>docs/spec/04-roadmap.md</code>”写入 DoD 必检项，并通过文档链接与一致性脚本检查。</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<div id="pager"></div>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

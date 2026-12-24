@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CDS Django 5.2 通用后台管理系统脚手架 · 设计与实战文档</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="index">
+<div id="app">
+<aside id="sidebar"></aside>
+<main>
+
+<div class="hero">
+  <span class="chapter-eyebrow">文档先行 · 渐进式学习与工程闭环</span>
+  <h1>CDS Django 5.2 通用后台管理系统脚手架</h1>
+  <p class="sub">
+    一套融合《Two Scoops of Django》工程原则与 Django 5 社区最佳实践的现代通用后台底座。
+    以 <strong>「对业务零入侵」</strong> 与 <strong>「Day-1 防返工」</strong> 为核心准绳，
+    采用 <strong>HAT 全栈栈（HTMX + Alpine.js + Tailwind v4 / DaisyUI v5）</strong>，
+    从产品经理、架构师、项目经理三个视角先行把设计讲透，再按 <code>M0–M9</code> 一小步一小步编码落地、打 Git Tag 并回归文档闭环。
+  </p>
+  <p style="margin-top:16px">
+    <span class="pill">Django 5.2 LTS</span>
+    <span class="pill">Python 3.12 · uv</span>
+    <span class="pill">PostgreSQL 17</span>
+    <span class="pill">Redis 7</span>
+    <span class="pill">HTMX 2</span>
+    <span class="pill">Alpine.js 3</span>
+    <span class="pill">Tailwind v4 + DaisyUI v5</span>
+    <span class="pill">轻量 RBAC</span>
+    <span class="pill">数据字典与配置中心</span>
+    <span class="pill">Codex / Claude Code Ready</span>
+  </p>
+</div>
+
+<h2 id="why">为什么还要造一个 Django 后台脚手架？</h2>
+
+<p>
+  启动一个新的管理后台或内部系统时，团队经常掉进三个老坑：要么魔改 Django 内置 <code>/admin/</code> 到后期无法升级；
+  要么直接上 Vue/React 前后端分离，1 个人的项目养出两套构建、两套类型、两套部署；
+  要么从网上拉一个“大而全”模板，结果业务表和平台底座深度缠绕，删不掉示例模块，新项目反而被脚手架绑架。
+</p>
+
+<p>
+  <strong>CDS Django 5 Starter</strong> 选择一条更克制、更长寿的路线：
+  服务端仍由 Django 5.2 LTS 掌控一切（视图、表单、权限、事务、校验），交互层用 <strong>HTMX + Alpine.js + DaisyUI</strong> 实现接近 SPA 的流畅体验；
+  架构层用 <strong>声明式注册（Registry）+ AST 架构边界测试</strong> 从结构上保证「底座不知道业务的存在」。
+</p>
+
+<figure>
+<svg class="dgm" viewBox="0 0 780 280" role="img" aria-label="零入侵插件化核心抽象：业务模块单向注册到核心底座">
+  <rect class="bx-a" x="250" y="76" width="280" height="108" rx="12"/>
+  <text class="ttl on-a" x="390" y="106" text-anchor="middle">核心平台底座（零业务依赖）</text>
+  <text class="sm" x="390" y="128" text-anchor="middle">core · ui · accounts · rbac</text>
+  <text class="sm" x="390" y="146" text-anchor="middle">sysconfig · audit</text>
+  <text class="mono on-a" x="390" y="170" text-anchor="middle">MenuRegistry · WidgetRegistry</text>
+
+  <rect class="bx-p" x="20" y="42" width="170" height="58" rx="10"/>
+  <text class="ttl on-p" x="105" y="67" text-anchor="middle">apps.demo</text>
+  <text class="sm" x="105" y="86" text-anchor="middle">示例业务 · 可一键移除</text>
+
+  <rect class="bx-d" x="20" y="146" width="170" height="58" rx="10"/>
+  <text class="ttl" x="105" y="171" text-anchor="middle">你的新业务模块</text>
+  <text class="sm" x="105" y="190" text-anchor="middle">start_module 一键生成</text>
+
+  <path class="ln-a" d="M192 71 H220 V112 H246" marker-end="url(#ar-a)"/>
+  <path class="ln-a" d="M192 175 H220 V142 H246" marker-end="url(#ar-a)"/>
+  <text class="sm on-a" x="220" y="130" text-anchor="middle">单向注册</text>
+
+  <rect class="bx-g" x="590" y="42" width="170" height="58" rx="10"/>
+  <text class="ttl on-g" x="675" y="67" text-anchor="middle">PostgreSQL 17</text>
+  <text class="sm" x="675" y="86" text-anchor="middle">psycopg3 · UTC · JSONB</text>
+
+  <rect class="bx-b" x="590" y="146" width="170" height="58" rx="10"/>
+  <text class="ttl on-b" x="675" y="171" text-anchor="middle">Redis 7</text>
+  <text class="sm" x="675" y="190" text-anchor="middle">Cache · Session · 限流</text>
+
+  <path class="ln-g" d="M532 112 H562 V71 H586" marker-end="url(#ar-g)"/>
+  <path class="ln-b" d="M532 142 H562 V175 H586" marker-end="url(#ar-b)"/>
+
+  <rect class="bx" x="90" y="224" width="600" height="38" rx="8"/>
+  <text class="lbl" x="390" y="248" text-anchor="middle">AST 架构边界测试自动守卫：平台层严禁反向 import 业务层 · Service 层严禁耦合 HttpRequest</text>
+</svg>
+<figcaption>图 0-1　CDS Django 5 Starter 的核心设计哲学：业务单向注册，底座零反向依赖</figcaption>
+</figure>
+
+<div class="cards">
+  <div class="card">
+    <span class="ic">&#129513;</span>
+    <h4>对业务零入侵</h4>
+    <p>新增或删除业务 App 无需改动核心布局与菜单代码；抽象模型全部 Opt-in，按需混入。</p>
+  </div>
+  <div class="card">
+    <span class="ic">&#9889;</span>
+    <h4>现代 HAT 交互栈</h4>
+    <p>HTMX 2 + Alpine.js 3 + DaisyUI v5，无前端 SPA 工程包袱，却具备无刷新表格与弹窗体验。</p>
+  </div>
+  <div class="card">
+    <span class="ic">&#128737;</span>
+    <h4>Day-1 防返工</h4>
+    <p>自定义 User、UTC 时区、STORAGES 抽象、contextvars 请求上下文、HTMX 异常降级与安全导出一步到位。</p>
+  </div>
+  <div class="card">
+    <span class="ic">&#129302;</span>
+    <h4>人机双读 · 交叉审查友好</h4>
+    <p>人类读暖纸 HTML 文档站，Codex / Claude Code 读根目录 <code>AGENTS.md</code>、<code>CLAUDE.md</code> 与 <code>docs/spec/</code>。</p>
+  </div>
+</div>
+
+<h2 id="roles">三角色文档体系与阅读路线</h2>
+
+<p>本项目坚持「先想清楚、再写代码」，把文档拆成产品、架构、项目三个清晰视角，并配齐每步迭代的闭环手册：</p>
+
+<div class="tw">
+<table>
+  <thead>
+    <tr>
+      <th>视角</th>
+      <th>文档入口</th>
+      <th>解决的核心问题</th>
+      <th>当前状态</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>产品经理（PM）</strong></td>
+      <td><a href="prd-vision.html">P1 愿景与边界</a> · <a href="prd-features.html">P2 功能规格与 AC</a></td>
+      <td>给谁用？哪些核心底座必做、哪些坚决不做？验收标准是什么？</td>
+      <td><span class="badge done">M0 已完成</span></td>
+    </tr>
+    <tr>
+      <td><strong>架构师（Architect）</strong></td>
+      <td><a href="arch-overview.html">A1 总体架构</a> · <a href="arch-data-ui.html">A2 数据与 HAT</a> · <a href="arch-adr.html">A3 12 篇 ADR</a></td>
+      <td>怎么分层？如何做到零入侵？每个技术选型为什么这么取舍？</td>
+      <td><span class="badge done">M0 已完成</span></td>
+    </tr>
+    <tr>
+      <td><strong>项目经理（PjM）</strong></td>
+      <td><a href="pm-roadmap.html">PM WBS、工期与闭环看板</a></td>
+      <td>拆成哪 10 个小步？工期、依赖、风险和 Git Tag 闭环怎么管？</td>
+      <td><span class="badge done">M0 已完成</span></td>
+    </tr>
+    <tr>
+      <td><strong>AI 交叉审查层</strong></td>
+      <td><code>AGENTS.md</code> · <code>CLAUDE.md</code> · <code>docs/spec/*.md</code></td>
+      <td>让 Codex / Claude Code 在 10 秒内掌握架构红线与 12 篇 ADR 约束。</td>
+      <td><span class="badge done">M0 已完成</span></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="loop">「文档 → 代码 → 测试 → Tag → 闭环」工作流</h2>
+
+<figure>
+<svg class="dgm" viewBox="0 0 780 120" role="img" aria-label="每个里程碑的四步工程闭环">
+  <rect class="bx-b" x="15"  y="30" width="155" height="58" rx="10"/>
+  <text class="ttl on-b" x="92" y="54" text-anchor="middle">1. 查文档契约</text>
+  <text class="sm" x="92" y="74" text-anchor="middle">对齐 PRD / ADR 边界</text>
+
+  <rect class="bx-a" x="210" y="30" width="155" height="58" rx="10"/>
+  <text class="ttl on-a" x="287" y="54" text-anchor="middle">2. 小步实现</text>
+  <text class="sm" x="287" y="74" text-anchor="middle">单里程碑聚焦编码</text>
+
+  <rect class="bx-g" x="405" y="30" width="155" height="58" rx="10"/>
+  <text class="ttl on-g" x="482" y="54" text-anchor="middle">3. 质量门禁</text>
+  <text class="sm" x="482" y="74" text-anchor="middle">ruff + check + pytest</text>
+
+  <rect class="bx-p" x="600" y="30" width="165" height="58" rx="10"/>
+  <text class="ttl on-p" x="682" y="54" text-anchor="middle">4. Tag + 文档闭环</text>
+  <text class="sm" x="682" y="74" text-anchor="middle">打 Tag · 写导读 · 改看板</text>
+
+  <path class="ln" d="M172 59 H206" marker-end="url(#ar)"/>
+  <path class="ln" d="M367 59 H401" marker-end="url(#ar)"/>
+  <path class="ln" d="M562 59 H596" marker-end="url(#ar)"/>
+</svg>
+<figcaption>图 0-2　每个 Milestone 均按固定四步闭环推进，方便学习复盘与外部 AI 增量审查</figcaption>
+</figure>
+
+<h2 id="toc">全部文档目录</h2>
+<div id="toc-grid"></div>
+
+<div class="box tip" style="margin-top:32px">
+  <div class="t">&#128161; 部署到 GitHub Pages 只需 10 秒</div>
+  <p>
+    本 <code>docs/</code> 目录为纯静态 HTML/CSS/JS，零 Node 构建步骤。推送到 GitHub 后，进入仓库
+    <strong>Settings → Pages → Build and deployment → Deploy from a branch</strong>，选择 <code>main</code> 分支的 <code>/docs</code> 目录即可上线；
+    本地也可直接双击 <code>docs/index.html</code> 离线浏览。
+  </p>
+</div>
+
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A1 · 总体架构、分层与插件机制 — CDS Django 5 Starter</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="arch-overview">
+<div id="app">
+<aside id="sidebar"></aside>
+<main>
+
+<span class="chapter-eyebrow">架构师视角 · SAD 01</span>
+<h1>总体架构、分层规范与零入侵插件机制</h1>
+<p class="lede">
+  「对业务没有入侵性」不能靠口头自觉，必须靠<strong>目录隔离、单向依赖规则、声明式注册协议、自动化 AST 架构守卫</strong>四层机制把它变成结构性保证。
+</p>
+
+<div class="goals">
+  <h4>本文档定义的核心架构契约</h4>
+  <ul>
+    <li>Two Scoops of Django 风格的项目目录与分环境配置拓扑</li>
+    <li>单向依赖红线与 <code>tests/test_architecture.py</code> AST 自动检查原理</li>
+    <li><strong>View → Form → Service / Selector → Model</strong> 分层规范（含无 <code>HttpRequest</code> 扩展缝）</li>
+    <li><code>MenuRegistry</code> 与 <code>DashboardWidgetRegistry</code> 自动发现机制的完整工作流</li>
+  </ul>
+</div>
+
+<div id="chapter-toc"></div>
+
+<h2 id="topology">1. 系统总体架构与单向依赖规则</h2>
+
+<figure>
+<svg class="dgm" viewBox="0 0 780 390" role="img" aria-label="系统四层架构与单向依赖约束">
+  <!-- 浏览器 -->
+  <rect class="bx-b" x="20" y="14" width="740" height="58" rx="10"/>
+  <text class="ttl on-b" x="390" y="38" text-anchor="middle">表现层 · HAT 栈（Tailwind v4 + DaisyUI v5 + HTMX 2 + Alpine.js 3）</text>
+  <text class="sm" x="390" y="58" text-anchor="middle">本地静态托管 · 服务端返回完整页或 Partial HTML + HX-Trigger 指令</text>
+
+  <path class="ln-b" d="M390 74 V100" marker-end="url(#ar-b)" marker-start="url(#ar-b)"/>
+
+  <!-- 应用层 -->
+  <rect class="bx" x="20" y="104" width="740" height="194" rx="12"/>
+  <text class="ttl" x="38" y="128">Django 5.2 LTS 应用层（config/ + apps/）</text>
+
+  <!-- 平台底座 -->
+  <rect class="bx-a" x="38" y="140" width="450" height="142" rx="10"/>
+  <text class="ttl on-a" x="52" y="162">Platform Layer（核心底座 · 禁止 import Business Layer）</text>
+
+  <rect class="bx" x="52"  y="174" width="134" height="44" rx="7"/>
+  <text class="lbl" x="119" y="193" text-anchor="middle">apps.core</text>
+  <text class="sm"  x="119" y="209" text-anchor="middle">内核/Registry/CLI</text>
+
+  <rect class="bx" x="196" y="174" width="134" height="44" rx="7"/>
+  <text class="lbl" x="263" y="193" text-anchor="middle">apps.ui</text>
+  <text class="sm"  x="263" y="209" text-anchor="middle">布局/CRUD/导出</text>
+
+  <rect class="bx" x="340" y="174" width="134" height="44" rx="7"/>
+  <text class="lbl" x="407" y="193" text-anchor="middle">apps.accounts</text>
+  <text class="sm"  x="407" y="209" text-anchor="middle">User/Argon2/限流</text>
+
+  <rect class="bx" x="52"  y="228" width="134" height="44" rx="7"/>
+  <text class="lbl" x="119" y="247" text-anchor="middle">apps.rbac</text>
+  <text class="sm"  x="119" y="263" text-anchor="middle">Role/Permission</text>
+
+  <rect class="bx" x="196" y="228" width="134" height="44" rx="7"/>
+  <text class="lbl" x="263" y="247" text-anchor="middle">apps.sysconfig</text>
+  <text class="sm"  x="263" y="263" text-anchor="middle">字典/动态配置</text>
+
+  <rect class="bx" x="340" y="228" width="134" height="44" rx="7"/>
+  <text class="lbl" x="407" y="247" text-anchor="middle">apps.audit</text>
+  <text class="sm"  x="407" y="263" text-anchor="middle">审计日志/工作台</text>
+
+  <!-- 业务层 -->
+  <rect class="bx-p" x="520" y="140" width="222" height="142" rx="10"/>
+  <text class="ttl on-p" x="534" y="162">Business Layer（可拔插）</text>
+
+  <rect class="bx" x="534" y="176" width="194" height="44" rx="7"/>
+  <text class="lbl" x="631" y="195" text-anchor="middle">apps.demo</text>
+  <text class="sm"  x="631" y="211" text-anchor="middle">参考业务 · 可一键删除</text>
+
+  <rect class="bx-d" x="534" y="228" width="194" height="44" rx="7"/>
+  <text class="lbl" x="631" y="247" text-anchor="middle">apps.&lt;your_domain&gt;</text>
+  <text class="sm"  x="631" y="263" text-anchor="middle">start_module 生成</text>
+
+  <path class="ln-a" d="M518 210 H492" marker-end="url(#ar-a)"/>
+  <text class="sm on-a" x="505" y="198" text-anchor="middle">依赖</text>
+
+  <!-- 基础设施 -->
+  <path class="ln-g" d="M240 300 V326" marker-end="url(#ar-g)"/>
+  <path class="ln-b" d="M540 300 V326" marker-end="url(#ar-b)"/>
+
+  <rect class="bx-g" x="70"  y="330" width="300" height="48" rx="10"/>
+  <text class="ttl on-g" x="220" y="351" text-anchor="middle">PostgreSQL 17（主数据）</text>
+  <text class="sm" x="220" y="369" text-anchor="middle">psycopg3 · UTC timestamptz · JSONB</text>
+
+  <rect class="bx-b" x="410" y="330" width="300" height="48" rx="10"/>
+  <text class="ttl on-b" x="560" y="351" text-anchor="middle">Redis 7（高速状态）</text>
+  <text class="sm" x="560" y="369" text-anchor="middle">原生 RedisCache · Session · 频控</text>
+</svg>
+<figcaption>图 3-1　平台底座层与业务扩展层的严格单向依赖拓扑</figcaption>
+</figure>
+
+<h3>模块依赖层级（从底层到顶层，禁止逆向与循环依赖）</h3>
+<ol>
+  <li><strong>Level 0 · <code>apps.core</code></strong>：纯内核，只依赖 Django 标准库与 Python 标准库，不依赖其他任何本地 App。</li>
+  <li><strong>Level 1 · <code>apps.accounts</code> / <code>apps.ui</code></strong>：仅依赖 <code>apps.core</code>（<code>apps.ui</code> 通过 Registry 接口读取菜单，不直接 import 业务或具体模块）。</li>
+  <li><strong>Level 2 · <code>apps.rbac</code> / <code>apps.sysconfig</code> / <code>apps.audit</code></strong>：依赖 Level 0–1；<code>sysconfig</code>/<code>rbac</code> 调用 <code>apps.audit.services.record_audit</code> 或解耦钩子记录关键变更。</li>
+  <li><strong>Level 3 · Business Apps（<code>apps.demo</code> 及你未来开发的业务）</strong>：自由组合使用 Level 0–2 能力，但 Level 0–2 <strong>绝对不允许</strong> import Level 3。</li>
+</ol>
+
+<div class="box key">
+  <div class="t">&#128737; 把架构约束写进自动化测试</div>
+  <p>
+    M2 起将在 <code>tests/test_architecture.py</code> 中使用 Python 标准库 <code>ast</code> 扫描全部平台模块源码：
+    一旦发现 <code>apps.{core, ui, accounts, rbac, sysconfig, audit}</code> 中存在对非平台 App（如 <code>apps.demo</code>）的 <code>import</code>，
+    CI 与本地 <code>pytest</code> 立即报错失败。同时还会校验 <code>services.py</code> 中函数签名不得接收 <code>HttpRequest</code>。
+  </p>
+</div>
+
+<h2 id="layout">2. Two Scoops 目录与分环境配置规范</h2>
+
+<p>遵循《Two Scoops of Django》三层结构原则，使用显式命名空间 <code>apps.&lt;name&gt;</code>（避免修改 <code>sys.path</code> 造成的 IDE 跳转与同名包冲突）：</p>
+
+<div class="code" data-lang="tree" data-file="repository layout">
+<pre>
+cds-django5-starter/
+├── AGENTS.md                       # Codex / 通用 AI 代理入口（单一事实源）
+├── CLAUDE.md                       # Claude Code 入口（@AGENTS.md）
+├── config/                         # Django 配置根目录
+│   ├── settings/
+│   │   ├── base.py                 # 公共配置（12-Factor · django-environ）
+│   │   ├── local.py                # 开发环境（Debug Toolbar · 控制台邮件）
+│   │   ├── test.py                 # 测试专用（快速密码哈希 · 隔离缓存）
+│   │   └── production.py           # 生产加固（HSTS · Secure Cookie · JSON 日志）
+│   ├── urls.py                     # 顶层路由分发（含可选业务路由挂载点）
+│   ├── wsgi.py / asgi.py
+├── apps/
+│   ├── core/                       # 内核：models / registry / context / storage / exports / views / management
+│   ├── ui/                         # 模板标签、通用布局与组件
+│   ├── accounts/                   # Custom User、登录限流、个人中心
+│   ├── rbac/                       # Role、Permission 缓存、用户与角色管理
+│   ├── sysconfig/                  # DictType/DictItem、SystemSetting
+│   ├── audit/                      # AuditLog、JSON Diff、可插拔工作台
+│   └── demo/                       # 参考示例业务（可整目录删除）
+├── frontend/                       # Tailwind CSS v4 + DaisyUI v5 源码
+├── templates/                      # 全局布局、403/404/500、通用组件片段
+├── static/                         # 构建产物 app.css + 本地托管 htmx.min.js / alpine.min.js
+├── tests/                          # 架构边界测试、零入侵卸载测试、跨模块集成测试
+├── docs/                           # GitHub Pages 暖纸静态站 + docs/spec/ Markdown 规格
+├── compose.yml                     # PostgreSQL 17 + Redis 7
+├── Dockerfile                      # 生产多阶段构建
+├── Makefile                        # 统一研发门禁命令
+└── pyproject.toml &amp; uv.lock
+</pre>
+</div>
+
+<h2 id="layering">3. 应用内部分层：View → Form → Service / Selector → Model</h2>
+
+<p>结合《Two Scoops》与 HackSoftware Django Styleguide，我们采用轻量但边界清晰的五层结构，避免“Fat Views（视图膨胀）”或“过度 DDD（10 个文件写一个新增）”两个极端：</p>
+
+<div class="tw">
+<table>
+  <thead>
+    <tr>
+      <th>文件 / 层</th>
+      <th>职责</th>
+      <th>严格禁止做的事</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>views.py</code></td>
+      <td>HTTP 协议适配：鉴权校验、解析参数/表单、调用 <code>selectors</code> 或 <code>services</code>、返回完整页或 HTMX 局部片段 + <code>HX-Trigger</code>。</td>
+      <td>禁止写复杂 ORM 写事务、禁止拼接业务规则分支、禁止手写密码/权限同步逻辑。</td>
+    </tr>
+    <tr>
+      <td><code>forms.py</code></td>
+      <td>输入反序列化、字段级/跨字段清洗校验、DaisyUI 表单控件属性绑定。</td>
+      <td>禁止在 <code>clean()</code> 中产生数据库写副作用或发通知。</td>
+    </tr>
+    <tr>
+      <td><code>services.py</code></td>
+      <td><strong>所有写操作唯一入口</strong>：<code>@transaction.atomic</code> 事务边界、业务不变式校验、更新库、清理 Redis 缓存、显式调用 <code>record_audit()</code>。</td>
+      <td><strong>严禁接收 <code>HttpRequest</code> 参数</strong>（仅收 <code>actor: User</code> 与纯 Python/Model 参数），确保未来直接被 Celery / CLI / API 复用。</td>
+    </tr>
+    <tr>
+      <td><code>selectors.py</code></td>
+      <td><strong>所有复杂读查询收口处</strong>：筛选、排序、聚合、强制配合 <code>select_related</code> / <code>prefetch_related</code> 消灭 N+1。</td>
+      <td>禁止产生任何数据库写入或缓存写以外的副作用。</td>
+    </tr>
+    <tr>
+      <td><code>models.py</code></td>
+      <td>表结构、数据库约束（<code>UniqueConstraint</code> / <code>CheckConstraint</code> / <code>Index</code>）、无副作用的简单属性方法。</td>
+      <td>禁止在 <code>save()</code> 中偷偷发邮件、调外部 HTTP 或写隐式审计逻辑。</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<div class="code" data-lang="python" data-file="apps/rbac/services.py（分层示例）">
+<pre>
+from django.db import transaction
+from apps.audit.services import record_audit
+from apps.rbac.cache import invalidate_user_permissions
+from apps.rbac.models import Role
+
+
+@transaction.atomic
+def update_role_permissions(*, actor, role: Role, permission_ids: list[int]) -> Role:
+    """更新角色权限集：写库 + 精准失效受影响用户缓存 + 显式审计。
+    注意：函数签名不依赖 HttpRequest，可直接被 Web View、Management Command 或未来的 Celery Task 复用。
+    """
+    before = sorted(role.permissions.values_list("codename", flat=True))
+    role.permissions.set(permission_ids)
+    after = sorted(role.permissions.values_list("codename", flat=True))
+
+    user_ids = list(role.users.values_list("id", flat=True))
+    transaction.on_commit(lambda: invalidate_user_permissions(user_ids))
+
+    record_audit(
+        actor=actor,
+        action="role.update_permissions",
+        target=role,
+        changes={"permissions": {"old": before, "new": after}},
+    )
+    return role
+</pre>
+</div>
+
+<h2 id="registry">4. 零入侵核心：声明式 Registry 与自动发现机制</h2>
+
+<p>如何做到新增一个业务 App 时，不碰 <code>templates/layouts/admin.html</code> 一行代码就能自动出现在侧边栏菜单与工作台上？我们借鉴 Django <code>admin.autodiscover()</code> 的成熟设计，在 <code>apps.core.registry</code> 实现两个线程安全、幂等的注册中心：</p>
+
+<ul>
+  <li><strong><code>MenuRegistry</code></strong>：在 <code>CoreConfig.ready()</code> 中自动调用 <code>autodiscover_modules("menus")</code>。每个 App 只需在自己的 <code>menus.py</code> 中注册 <code>MenuGroup</code> / <code>MenuItem</code>（含 <code>key</code>、<code>label</code>、<code>url_name</code>、<code>icon</code>、<code>permission</code>、<code>order</code>）。模板渲染侧栏时由上下文处理器动态按当前用户权限过滤并排序。</li>
+  <li><strong><code>DashboardWidgetRegistry</code></strong>：自动发现各 App 的 <code>widgets.py</code>，每个 Widget 声明 <code>key</code>、<code>title</code>、<code>permission</code>、<code>order</code> 与数据提供函数 <code>get_context(user)</code> 及局部模板路径。</li>
+</ul>
+
+<div class="code" data-lang="python" data-file="apps/demo/menus.py（业务模块零入侵接入示例）">
+<pre>
+from django.utils.translation import gettext_lazy as _
+from apps.core.registry import MenuItem, menu_registry
+
+menu_registry.register(
+    MenuItem(
+        key="demo.announcements",
+        group="business",
+        group_label=_("业务演示"),
+        label=_("系统公告"),
+        url_name="demo:announcement_list",
+        icon="megaphone",
+        permission="demo.view_announcement",
+        order=10,
+    )
+)
+</pre>
+</div>
+
+<div class="box note">
+  <div class="t">&#9432; URL 挂载的优雅解耦</div>
+  <p>
+    对于 <code>apps.demo</code> 这类可选示例模块，<code>config/urls.py</code> 通过检测 <code>apps.is_installed("apps.demo")</code> 动态条件挂载路由。
+    当你准备基于脚手架启动正式项目时，只需从 <code>INSTALLED_APPS</code> 删除 <code>"apps.demo"</code> 并删掉 <code>apps/demo/</code> 目录，菜单、工作台、URL、权限同步消失，零残留、零报错。
+  </p>
+</div>
+
+<h2 id="seams">5. 为未来演进预留的两个「零重构扩展缝」</h2>
+
+<div class="vs">
+  <div class="new">
+    <div class="h">扩展缝 1 · 异步任务队列（Celery / Dramatiq / Django Tasks）</div>
+    <div class="b">
+      <p>因为所有写逻辑都在 <code>services.py</code> 且严禁接收 <code>HttpRequest</code>，<code>RequestContext</code> 又基于 <code>contextvars</code>，未来接入异步任务只需写 5 行薄壳 Task 调用既有 Service，并把 <code>request_id</code> 透传到任务上下文即可，<strong>业务逻辑零改动</strong>。</p>
+    </div>
+  </div>
+  <div class="new">
+    <div class="h">扩展缝 2 · REST API（Django Ninja / DRF）</div>
+    <div class="b">
+      <p>所有后台页面路由与 <code>/api/v1/</code> 命名空间天然分离；未来为小程序/App 增加 JSON 接口时，只需引入 Django Ninja 在 <code>api.py</code> 中声明 Schema 并直接调用 <code>selectors.py</code> 与 <code>services.py</code>，<strong>核心业务与权限逻辑 100% 复用</strong>。</p>
+    </div>
+  </div>
+</div>
+
+<div id="pager"></div>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>
