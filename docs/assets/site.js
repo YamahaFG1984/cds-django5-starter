@@ -73,7 +73,7 @@
       d: 'v0.6.0-crud-kit · DataTable、Modal Form、BaseListViewMixin 与安全 CSV 导出'
     },
     {
-      id: 'm06-sysconfig', code: 'M6', file: 'm06-sysconfig.html', pending: true,
+      id: 'm06-sysconfig', code: 'M6', file: 'm06-sysconfig.html',
       t: '数据字典与系统配置中心',
       d: 'v0.7.0-sysconfig · DictType/DictItem、SystemSetting 与 Redis 缓存'
     },

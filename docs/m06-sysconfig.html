@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M6 · 数据字典与系统配置中心 — CDS Django 5 Starter</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="m06-sysconfig">
+<div id="app">
+<aside id="sidebar"></aside>
+<main>
+
+<span class="chapter-eyebrow">实战闭环 · M6 · v0.7.0-sysconfig</span>
+<h1>M6：数据字典与类型化系统配置中心</h1>
+<p class="lede">
+  本里程碑落地 <code>apps.sysconfig</code>，彻底解决后台系统两大高频刚需：用 <code>DictType/DictItem</code> 统一全局枚举与徽章样式，
+  用 <code>SystemSetting</code> 管理运行时动态参数，同时构建“列表 / 编辑弹窗 / CSV 导出 / 模板标签”四道敏感密钥防泄露防线。
+</p>
+
+<div class="goals">
+  <h4>本里程碑交付与学习目标</h4>
+  <ul>
+    <li>体验 M5 提效威力：<code>apps/sysconfig/views.py</code> 直接继承 <code>BaseListViewMixin</code> 与 <code>HTMXModalFormMixin</code>，零重复实现排序、分页、弹窗校验与导出</li>
+    <li>掌握带哨兵结构（<code>{"found": True/False, "value": ...}</code>）的 Redis 缓存，妥善缓存 <code>False / 0 / 不存在的键</code> 防止缓存穿透</li>
+    <li>落地敏感配置的四层脱敏保护：列表遮蔽、编辑弹窗不回显明文且留空保留原值、CSV 仅导出 <code>masked_value</code>、<code>{% sys_setting %}</code> 拒绝输出敏感项</li>
+    <li>记住 PostgreSQL 单测要点：预期触发 <code>IntegrityError</code> 时必须包裹 <code>with transaction.atomic():</code> 保存点</li>
+  </ul>
+</div>
+
+<div id="chapter-toc"></div>
+
+<h2 id="deliverables">1. 本步核心文件清单</h2>
+
+<div class="tw">
+<table>
+  <thead>
+    <tr>
+      <th>文件</th>
+      <th>职责与工程亮点</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>apps/sysconfig/models.py</code></td>
+      <td><code>DictType</code>、<code>DictItem</code>（<code>UniqueConstraint(dict_type, value)</code> + 排序索引）、<code>SystemSetting</code>（<code>str/int/bool/json</code> 严格解析与 <code>masked_value</code> 属性）。</td>
+    </tr>
+    <tr>
+      <td><code>apps/sysconfig/cache.py</code></td>
+      <td><code>get_dict_items()</code>、<code>get_dict_choices()</code>、<code>get_dict_item()</code>、<code>get_setting()</code> 及精准 Key 失效函数。</td>
+    </tr>
+    <tr>
+      <td><code>apps/sysconfig/templatetags/sysconfig_tags.py</code></td>
+      <td><code>{% dict_badge code value %}</code> 自动渲染带样式的 DaisyUI Badge；<code>{% sys_setting key default %}</code> 仅允许读取非敏感配置。</td>
+    </tr>
+    <tr>
+      <td><code>apps/sysconfig/services.py</code></td>
+      <td>纯写服务（零 <code>HttpRequest</code>），全量在 <code>transaction.on_commit</code> 中精准清理对应字典或配置 Key；编辑敏感项留空不覆盖原密钥。</td>
+    </tr>
+    <tr>
+      <td><code>apps/sysconfig/menus.py</code> &amp; <code>views.py</code></td>
+      <td>自注册「数据字典」「系统配置」至侧栏「系统管理」分组（核心布局改动 0 行），完整 HTMX CRUD + CSV 导出。</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="usage">2. 业务模块如何零入侵使用字典与配置</h2>
+
+<div class="code" data-lang="python" data-file="在业务代码中使用（零耦合）">
+<pre>
+from apps.sysconfig.cache import get_dict_choices, get_setting
+
+# 1. 在表单中动态拉取下拉选项（走 Redis 缓存）
+level = forms.ChoiceField(choices=lambda: get_dict_choices("notice_level"))
+
+# 2. 在业务服务中类型安全读取配置
+max_retry = get_setting("security.login_max_attempts", default=5)  # 返回 int
+api_secret = get_setting("sms.api_secret")                         # 服务端可读取敏感值
+</pre>
+</div>
+
+<div class="code" data-lang="html" data-file="在模板中渲染字典徽章与公开配置">
+<pre>
+{% load sysconfig_tags %}
+{% dict_badge "notice_level" notice.level %}
+&lt;footer&gt;{% sys_setting "site.copyright" "CDS Starter" %}&lt;/footer&gt;
+</pre>
+</div>
+
+<h2 id="secret-defense">3. 敏感配置（<code>is_secret=True</code>）四道防泄露防线</h2>
+
+<div class="box warn">
+  <div class="t">&#128274; 安全护栏清单（全部有自动化测试守卫）</div>
+  <ol>
+    <li><strong>列表界面</strong>：只展示 <code>masked_value</code>（<code>••••••</code>），绝不渲染明文。</li>
+    <li><strong>编辑弹窗</strong>：打开编辑弹窗时 <code>raw_value</code> 置空不回显明文，管理员仅改说明时留空提交会自动保留原密钥。</li>
+    <li><strong>CSV 导出</strong>：<code>export_fields</code> 显式绑定 <code>masked_value</code>，杜绝批量导出把 API Key 拖走。</li>
+    <li><strong>模板标签</strong>：<code>{% sys_setting %}</code> 强制传 <code>include_secret=False</code>，防止误在前端 HTML 输出密钥。</li>
+  </ol>
+</div>
+
+<h2 id="verify">4. 验证命令与结果</h2>
+
+<div class="code" data-lang="bash" data-file="M6 迁移与质量门禁">
+<pre>
+uv run python manage.py migrate
+make css
+make check &amp;&amp; uv run pytest --cov=apps --cov-report=term-missing
+</pre>
+</div>
+
+<ul>
+  <li><strong>数据库迁移</strong>：<code>sysconfig.0001_initial</code> 在 PostgreSQL 17 干净应用。</li>
+  <li><strong>自动化测试</strong>：<code>53 passed in 1.01s</code>（0 warnings），<code>apps/</code> 总覆盖率 <strong>87%</strong>（<code>sysconfig_tags.py</code> 100%、<code>models.py</code> 94%、<code>services.py</code> 92%、<code>cache.py</code> 91%）。</li>
+  <li><strong>架构边界</strong>：AST 架构边界测试与防 N+1 查询测试全绿。</li>
+</ul>
+
+<div class="exercise">
+  <h3>动手体验 M6 字典与配置中心</h3>
+  <ol>
+    <li>登录后台打开「系统管理 → 数据字典」，新建编码 <code>announcement_level</code> 的字典，并添加「普通(info) / 重要(warning) / 紧急(error)」三项。</li>
+    <li>打开「系统管理 → 系统配置」，新建一个 <code>is_secret=True</code> 的测试密钥，观察列表脱敏、编辑留空保值与 CSV 导出脱敏效果。</li>
+    <li>审查本里程碑改动：<code>git diff v0.6.0-crud-kit..v0.7.0-sysconfig</code>。</li>
+  </ol>
+</div>
+
+<div id="pager"></div>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

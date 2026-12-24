@@ -50,4 +50,5 @@ make dev                   # 启动本地开发服务（http://127.0.0.1:8000/�
 - [x] **M3** (`v0.4.0-accounts`) — 自定义 `User`、Argon2、Redis 防爆破限流、个人中心与手机验证码登录预留
 - [x] **M4** (`v0.5.0-rbac`) — 轻量 RBAC、Redis 权限缓存精准失效、动态菜单与用户/角色 CRUD
 - [x] **M5** (`v0.6.0-crud-kit`) — 通用后台组件库、`BaseListViewMixin` 与安全流式 CSV 导出
-- [ ] **M6–M9** — 详见 `docs/pm-roadmap.html` 与 `docs/spec/04-roadmap.md`
+- [x] **M6** (`v0.7.0-sysconfig`) — `apps.sysconfig` 数据字典、类型化系统配置与敏感脱敏
+- [ ] **M7–M9** — 详见 `docs/pm-roadmap.html` 与 `docs/spec/04-roadmap.md`

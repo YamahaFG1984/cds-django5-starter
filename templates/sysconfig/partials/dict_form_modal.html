@@ -1,0 +1,29 @@
+{% load ui_components %}
+<div class="space-y-4">
+  <h3 class="text-lg font-bold">
+    {% if mode == "create" %}新增数据字典{% else %}编辑数据字典 · {{ dict_type.code }}{% endif %}
+  </h3>
+
+  <form
+    method="post"
+    hx-post="{% if mode == 'create' %}{% url 'sysconfig:dict_create' %}{% else %}{% url 'sysconfig:dict_edit' dict_type.pk %}{% endif %}"
+    hx-target="#global-modal-body"
+    hx-swap="innerHTML"
+    class="space-y-3"
+  >
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-error text-sm py-2"><span>{{ form.non_field_errors|join:" " }}</span></div>
+    {% endif %}
+
+    {% ui_field form.code %}
+    {% ui_field form.name %}
+    {% ui_field form.description %}
+    {% ui_field form.is_active %}
+
+    <div class="modal-action pt-2">
+      <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('global-modal').close()">取消</button>
+      <button type="submit" class="btn btn-primary btn-sm">保存</button>
+    </div>
+  </form>
+</div>

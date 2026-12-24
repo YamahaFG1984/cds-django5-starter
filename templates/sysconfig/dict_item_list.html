@@ -1,0 +1,42 @@
+{% extends "layouts/admin.html" %}
+
+{% block title %}字典项 · {{ dict_type.name }} — CDS Django 5 Starter{% endblock %}
+{% block breadcrumbs %}
+  <li>系统管理</li>
+  <li><a href="{% url 'sysconfig:dict_list' %}">数据字典</a></li>
+  <li>{{ dict_type.name }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-4">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold">{{ dict_type.name }} <span class="badge badge-outline font-mono ml-1">{{ dict_type.code }}</span></h1>
+      <p class="text-sm text-base-content/70 mt-0.5">{{ dict_type.description|default:"管理该字典下的选项值、显示标签与徽章颜色。" }}</p>
+    </div>
+    <div class="flex gap-2">
+      <a href="{% url 'sysconfig:dict_list' %}" class="btn btn-ghost btn-sm">返回字典列表</a>
+      {% if perms.sysconfig.add_dictitem %}
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          hx-get="{% url 'sysconfig:dict_item_create' dict_type.pk %}"
+          hx-target="#global-modal-body"
+          hx-swap="innerHTML"
+        >
+          + 新增字典项
+        </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <div
+    id="dict-item-table-container"
+    hx-get="{% url 'sysconfig:dict_item_list' dict_type.pk %}"
+    hx-trigger="refreshTable from:body"
+    hx-swap="innerHTML"
+  >
+    {% include "sysconfig/partials/dict_item_table.html" %}
+  </div>
+</div>
+{% endblock %}

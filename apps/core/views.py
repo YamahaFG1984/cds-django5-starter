@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from typing import Any
 
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.paginator import Paginator
 from django.db.models import QuerySet
 from django.http import HttpRequest, HttpResponse
@@ -12,6 +13,17 @@ from django.utils.translation import gettext as _
 from apps.core.context import get_request_context
 from apps.core.exports import ExportField, stream_csv_response
 from apps.core.htmx import add_hx_trigger, htmx_error_response, is_htmx_request, toast_response
+
+
+class PermissionAccessMixin(LoginRequiredMixin, PermissionRequiredMixin):
+    """Require authentication (redirect/HX-Redirect) and Django permission (403)."""
+
+    raise_exception = True
+
+    def handle_no_permission(self):
+        if not self.request.user.is_authenticated:
+            self.raise_exception = False
+        return super().handle_no_permission()
 
 
 class HTMXTemplateMixin:

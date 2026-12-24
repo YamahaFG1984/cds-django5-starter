@@ -8,7 +8,7 @@
 
 - **Name**: `cds-django5-starter`
 - **Goal**: Production-ready, **zero-invasion** general-purpose admin/backoffice starter scaffold built with **Django 5.2 LTS + PostgreSQL 17 + Redis 7 + HAT stack (HTMX 2 + Alpine.js 3 + Tailwind CSS v4 + DaisyUI v5)** following *Two Scoops of Django* principles.
-- **Current Milestone**: `M5` (`v0.6.0-crud-kit` — `apps.ui` reusable DaisyUI+HTMX component tags, global Confirm dialog, HTMX 422 swap, `BaseListViewMixin`/`HTMXModalFormMixin`, and OWASP-safe streaming CSV export complete; `apps.sysconfig` starts in `M6`).
+- **Current Milestone**: `M6` (`v0.7.0-sysconfig` — `apps.sysconfig` data dictionaries (`DictType`/`DictItem` + `dict_badge`), typed `SystemSetting` with 4-layer secret masking & Redis cache invalidation complete; `apps.audit` + pluggable Dashboard starts in `M7`).
 
 ## 2. Non-Negotiable Architecture Red Lines
 
