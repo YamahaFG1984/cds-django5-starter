@@ -68,9 +68,9 @@
       d: 'v0.5.0-rbac · Role + 原生 Permission、权限缓存失效与授权管理'
     },
     {
-      id: 'm05-crud-kit', code: 'M5', file: 'm05-crud-kit.html', pending: true,
+      id: 'm05-crud-kit', code: 'M5', file: 'm05-crud-kit.html',
       t: '通用 CRUD 组件与流式导出',
-      d: 'v0.6.0-crud-kit · DataTable、Modal Form、BaseCRUDMixin 与安全 CSV 导出'
+      d: 'v0.6.0-crud-kit · DataTable、Modal Form、BaseListViewMixin 与安全 CSV 导出'
     },
     {
       id: 'm06-sysconfig', code: 'M6', file: 'm06-sysconfig.html', pending: true,

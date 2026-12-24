@@ -1,7 +1,6 @@
 """HTMX-driven CRUD views for RBAC users and roles."""
 
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
-from django.core.paginator import Paginator
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils.translation import gettext as _
@@ -10,7 +9,7 @@ from django.views.generic import TemplateView
 
 from apps.accounts.models import User
 from apps.core.htmx import add_hx_trigger, htmx_error_response, toast_response
-from apps.core.views import HTMXTemplateMixin
+from apps.core.views import BaseListViewMixin
 from apps.rbac.forms import (
     ManagedUserCreateForm,
     ManagedUserResetPasswordForm,
@@ -44,32 +43,44 @@ class RBACAccessMixin(LoginRequiredMixin, PermissionRequiredMixin):
         return super().handle_no_permission()
 
 
-class UserListView(RBACAccessMixin, HTMXTemplateMixin, TemplateView):
-    """Searchable, filterable, paginated user management list."""
+class UserListView(RBACAccessMixin, BaseListViewMixin, TemplateView):
+    """Searchable, filterable, sortable, paginated user list with safe CSV export."""
 
     permission_required = "accounts.view_user"
     template_name = "rbac/user_list.html"
     partial_template_name = "rbac/partials/user_table.html"
+    paginate_by = PAGE_SIZE
+    context_object_list_name = "users"
+    allowed_sort_fields = ("username", "email", "date_joined", "last_login")
+    default_sort = "-date_joined"
+    export_filename = "users.csv"
+    export_fields = (
+        ("用户名", "username"),
+        ("显示名称", "full_display_name"),
+        ("邮箱", "email"),
+        ("手机号", "phone"),
+        ("启用状态", "is_active"),
+        ("角色", lambda u: ", ".join(r.name for r in u.rbac_roles.all())),
+        ("创建时间", "date_joined"),
+        ("最近登录", "last_login"),
+    )
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
+    def get_base_queryset(self):
         q = self.request.GET.get("q", "").strip()
         status = self.request.GET.get("status", "").strip()
         role_raw = self.request.GET.get("role", "").strip()
         role_id = int(role_raw) if role_raw.isdigit() else None
+        return list_users(query=q, status=status, role_id=role_id)
 
-        qs = list_users(query=q, status=status, role_id=role_id)
-        paginator = Paginator(qs, PAGE_SIZE)
-        page_obj = paginator.get_page(self.request.GET.get("page", 1))
-
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        role_raw = self.request.GET.get("role", "").strip()
         context.update(
             {
-                "page_obj": page_obj,
-                "users": page_obj.object_list,
                 "roles": Role.objects.all().order_by("code"),
-                "q": q,
-                "status": status,
-                "selected_role_id": role_id,
+                "q": self.request.GET.get("q", "").strip(),
+                "status": self.request.GET.get("status", "").strip(),
+                "selected_role_id": int(role_raw) if role_raw.isdigit() else None,
             }
         )
         return context
@@ -207,26 +218,39 @@ class UserToggleActiveView(RBACAccessMixin, View):
         return toast_response(response, msg % {"u": updated.username}, level="success")
 
 
-class RoleListView(RBACAccessMixin, HTMXTemplateMixin, TemplateView):
-    """Searchable, filterable, paginated role list with annotated user/perm counts."""
+class RoleListView(RBACAccessMixin, BaseListViewMixin, TemplateView):
+    """Searchable, filterable, sortable role list with annotated counts and CSV export."""
 
     permission_required = "rbac.view_role"
     template_name = "rbac/role_list.html"
     partial_template_name = "rbac/partials/role_table.html"
+    paginate_by = PAGE_SIZE
+    context_object_list_name = "roles"
+    allowed_sort_fields = ("code", "name", "user_count", "perm_count", "created_at")
+    default_sort = "code"
+    export_filename = "roles.csv"
+    export_fields = (
+        ("角色编码", "code"),
+        ("角色名称", "name"),
+        ("描述", "description"),
+        ("权限数", "perm_count"),
+        ("用户数", "user_count"),
+        ("启用状态", "is_active"),
+        ("系统内置", "is_builtin"),
+    )
+
+    def get_base_queryset(self):
+        return list_roles(
+            query=self.request.GET.get("q", "").strip(),
+            status=self.request.GET.get("status", "").strip(),
+        )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        q = self.request.GET.get("q", "").strip()
-        status = self.request.GET.get("status", "").strip()
-        qs = list_roles(query=q, status=status)
-        paginator = Paginator(qs, PAGE_SIZE)
-        page_obj = paginator.get_page(self.request.GET.get("page", 1))
         context.update(
             {
-                "page_obj": page_obj,
-                "roles": page_obj.object_list,
-                "q": q,
-                "status": status,
+                "q": self.request.GET.get("q", "").strip(),
+                "status": self.request.GET.get("status", "").strip(),
             }
         )
         return context

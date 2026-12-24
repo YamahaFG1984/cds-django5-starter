@@ -1,0 +1,13 @@
+{% if colspan %}
+  <tr>
+    <td colspan="{{ colspan }}" class="text-center py-10 text-base-content/50">
+      <div class="font-medium">{{ title }}</div>
+      {% if desc %}<div class="text-xs mt-1">{{ desc }}</div>{% endif %}
+    </td>
+  </tr>
+{% else %}
+  <div class="card bg-base-100 border border-dashed border-base-300 p-8 text-center text-base-content/60">
+    <div class="font-medium">{{ title }}</div>
+    {% if desc %}<div class="text-xs mt-1">{{ desc }}</div>{% endif %}
+  </div>
+{% endif %}

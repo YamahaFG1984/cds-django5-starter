@@ -1,7 +1,8 @@
 /* ============================================================================
    CDS Django 5 Starter · Ephemeral Client UI State (Alpine.js + HTMX Bridge)
    Boundary rule (AGENTS.md): Alpine handles ONLY client UI state (sidebar,
-   drawer, theme, toast lifecycle, modal open/close). Never build a fetch() API.
+   drawer, theme, toast lifecycle, modal/confirm open/close, bulk checkboxes).
+   Never build a parallel fetch() API client.
    ============================================================================ */
 (() => {
   'use strict';
@@ -78,7 +79,35 @@
     };
   };
 
-  /* HTMX -> Global Modal & Network Error Bridges */
+  window.bulkSelect = function bulkSelect(allIds) {
+    return {
+      selected: [],
+      allIds: Array.isArray(allIds) ? allIds.map(String) : [],
+
+      get allChecked() {
+        return this.allIds.length > 0 && this.selected.length === this.allIds.length;
+      },
+
+      toggleAll(checked) {
+        this.selected = checked ? [...this.allIds] : [];
+      },
+
+      clear() {
+        this.selected = [];
+      }
+    };
+  };
+
+  /* HTMX 2.x: allow 422 Unprocessable Entity validation partials to swap in-place */
+  document.addEventListener('htmx:beforeSwap', (event) => {
+    const xhr = event.detail && event.detail.xhr;
+    if (xhr && xhr.status === 422) {
+      event.detail.shouldSwap = true;
+      event.detail.isError = false;
+    }
+  });
+
+  /* HTMX -> Global Modal lifecycle */
   document.addEventListener('htmx:afterSwap', (event) => {
     const target = event.detail && event.detail.target;
     if (target && target.id === 'global-modal-body') {
@@ -96,6 +125,34 @@
     }
     const body = document.getElementById('global-modal-body');
     if (body) body.innerHTML = '';
+  });
+
+  /* HTMX -> DaisyUI Confirm Dialog (replaces native window.confirm on hx-confirm) */
+  document.addEventListener('htmx:confirm', (event) => {
+    if (!event.detail || !event.detail.question) return;
+    const dialog = document.getElementById('global-confirm-modal');
+    const msgEl = document.getElementById('global-confirm-message');
+    const okBtn = document.getElementById('global-confirm-ok');
+    const cancelBtn = document.getElementById('global-confirm-cancel');
+    if (!dialog || !msgEl || !okBtn || !cancelBtn || typeof dialog.showModal !== 'function') {
+      return;
+    }
+
+    event.preventDefault();
+    msgEl.textContent = event.detail.question;
+
+    const cleanup = () => {
+      okBtn.onclick = null;
+      cancelBtn.onclick = null;
+      if (dialog.open) dialog.close();
+    };
+
+    okBtn.onclick = () => {
+      cleanup();
+      event.detail.issueRequest(true);
+    };
+    cancelBtn.onclick = cleanup;
+    dialog.showModal();
   });
 
   document.addEventListener('htmx:sendError', () => {

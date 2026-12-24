@@ -1,12 +1,52 @@
+{% load ui_components ui_icons %}
 <div class="card bg-base-100 border border-base-300 shadow-sm overflow-hidden">
+  <div class="px-4 py-2.5 border-b border-base-200 flex items-center justify-between text-xs text-base-content/70">
+    <span>共 <strong class="font-mono text-base-content">{{ page_obj.paginator.count }}</strong> 个角色</span>
+    {% if can_export_csv %}
+      <a href="{% export_csv_url request %}" class="btn btn-ghost btn-xs gap-1">
+        {% ui_icon "download" "w-3.5 h-3.5" %}
+        导出当前列表 (CSV)
+      </a>
+    {% endif %}
+  </div>
   <div class="overflow-x-auto">
     <table class="table table-sm">
       <thead>
         <tr>
-          <th>角色名称 / 编码</th>
+          <th>
+            <a
+              href="{% sort_url request 'code' active_sort %}"
+              hx-get="{% sort_url request 'code' active_sort %}"
+              hx-target="#role-table-container"
+              hx-push-url="true"
+              class="inline-flex items-center gap-1 hover:text-primary"
+            >
+              角色名称 / 编码 <span class="text-xs opacity-60">{% sort_indicator active_sort 'code' %}</span>
+            </a>
+          </th>
           <th>描述</th>
-          <th>权限数</th>
-          <th>用户数</th>
+          <th>
+            <a
+              href="{% sort_url request 'perm_count' active_sort %}"
+              hx-get="{% sort_url request 'perm_count' active_sort %}"
+              hx-target="#role-table-container"
+              hx-push-url="true"
+              class="inline-flex items-center gap-1 hover:text-primary"
+            >
+              权限数 <span class="text-xs opacity-60">{% sort_indicator active_sort 'perm_count' %}</span>
+            </a>
+          </th>
+          <th>
+            <a
+              href="{% sort_url request 'user_count' active_sort %}"
+              hx-get="{% sort_url request 'user_count' active_sort %}"
+              hx-target="#role-table-container"
+              hx-push-url="true"
+              class="inline-flex items-center gap-1 hover:text-primary"
+            >
+              用户数 <span class="text-xs opacity-60">{% sort_indicator active_sort 'user_count' %}</span>
+            </a>
+          </th>
           <th>状态</th>
           <th class="text-right">操作</th>
         </tr>
@@ -26,9 +66,9 @@
             <td><span class="badge badge-outline badge-sm font-mono">{{ role.user_count }}</span></td>
             <td>
               {% if role.is_active %}
-                <span class="badge badge-success badge-sm">启用</span>
+                {% ui_badge "启用" "success" %}
               {% else %}
-                <span class="badge badge-ghost badge-sm">停用</span>
+                {% ui_badge "停用" "ghost" %}
               {% endif %}
             </td>
             <td class="text-right">
@@ -59,11 +99,11 @@
             </td>
           </tr>
         {% empty %}
-          <tr>
-            <td colspan="6" class="text-center py-8 text-base-content/50">暂无角色数据</td>
-          </tr>
+          {% ui_empty "暂无角色数据" "点击右上角新增角色以分配权限" 6 %}
         {% endfor %}
       </tbody>
     </table>
   </div>
+
+  {% ui_pagination page_obj "role-table-container" %}
 </div>

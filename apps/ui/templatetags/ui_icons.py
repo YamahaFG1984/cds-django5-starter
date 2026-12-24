@@ -63,6 +63,12 @@ _ICON_PATHS: dict[str, str] = {
         '<circle cx="15" cy="10" r="1"/>'
         '<circle cx="12" cy="7.5" r="1"/>'
     ),
+    "download": (
+        '<path stroke-linecap="round" stroke-linejoin="round" '
+        'd="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>'
+        '<polyline points="7 10 12 15 17 10"/>'
+        '<line x1="12" y1="15" x2="12" y2="3"/>'
+    ),
     "dot": '<circle cx="12" cy="12" r="4"/>',
 }
 

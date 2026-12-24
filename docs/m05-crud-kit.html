@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M5 · 通用 CRUD 组件库与安全流式导出 — CDS Django 5 Starter</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="m05-crud-kit">
+<div id="app">
+<aside id="sidebar"></aside>
+<main>
+
+<span class="chapter-eyebrow">实战闭环 · M5 · v0.6.0-crud-kit</span>
+<h1>M5：通用 CRUD 提效套件、DaisyUI 组件库与安全流式导出</h1>
+<p class="lede">
+  一个好脚手架必须让“写第 10 个业务模块”和“写第 1 个一样轻快”。本里程碑沉淀出
+  <code>BaseListViewMixin</code>、<code>HTMXModalFormMixin</code>、<code>ui_components</code> 模板组件库、
+  DaisyUI 全局二次确认弹窗与防公式注入的 <code>StreamingHttpResponse</code> CSV 导出，并直接回哺到用户与角色列表验证效果。
+</p>
+
+<div class="goals">
+  <h4>本里程碑交付与学习目标</h4>
+  <ul>
+    <li>掌握 <strong>OWASP CSV 公式注入</strong>（<code>=</code>、<code>+</code>、<code>-</code>、<code>@</code>、<code>\t</code>、<code>\r</code>）转义与 UTF-8 BOM 流式低内存导出</li>
+    <li>掌握列表排序<strong>白名单防注入</strong>（禁止任意 <code>?sort=password</code> 或跨表探测）与筛选/排序/分页参数全保留技巧</li>
+    <li>解决 <strong>HTMX 2.x 默认忽略 <code>422</code> 响应</strong> 的经典坑，让表单校验错误优雅原地回显在弹窗内</li>
+    <li>利用 <code>htmx:confirm</code> 事件把全站 <code>hx-confirm</code> 自动接管为 DaisyUI 模态确认框</li>
+  </ul>
+</div>
+
+<div id="chapter-toc"></div>
+
+<h2 id="deliverables">1. 本步核心文件清单</h2>
+
+<div class="tw">
+<table>
+  <thead>
+    <tr>
+      <th>文件</th>
+      <th>职责与工程亮点</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>apps/core/exports.py</code></td>
+      <td><code>sanitize_csv_cell()</code>、<code>build_content_disposition()</code>（防 Header 注入 + RFC 5987 中文文件名）、<code>stream_csv_response()</code>（<code>queryset.iterator(chunk_size=1000)</code> 恒定内存流式输出 + UTF-8 BOM）。</td>
+    </tr>
+    <tr>
+      <td><code>apps/core/views.py</code></td>
+      <td>新增 <code>BaseListViewMixin</code>（白名单排序、分页、声明 <code>export_fields</code> 即解锁 <code>?export=csv</code>）与 <code>HTMXModalFormMixin</code>（422 原地错误 / 204 关闭弹窗 + 刷新表格 + Toast）。</td>
+    </tr>
+    <tr>
+      <td><code>apps/ui/templatetags/ui_components.py</code></td>
+      <td><code>querystring_url</code>、<code>sort_url</code>、<code>sort_indicator</code>、<code>export_csv_url</code> 与 <code>ui_field</code> / <code>ui_badge</code> / <code>ui_stat</code> / <code>ui_empty</code> / <code>ui_pagination</code> 组件标签。</td>
+    </tr>
+    <tr>
+      <td><code>templates/components/</code> &amp; <code>static/js/app.js</code></td>
+      <td>标准化 DaisyUI 组件模板、全局 <code>confirm_dialog.html</code>、<code>bulkSelect()</code> 批量勾选助手、HTMX 2 <code>422</code> <code>beforeSwap</code> 适配与 <code>htmx:confirm</code> 拦截。</td>
+    </tr>
+    <tr>
+      <td><code>apps/rbac/views.py</code> &amp; <code>templates/rbac/</code></td>
+      <td>用户列表与角色列表直接复用 <code>BaseListViewMixin</code>，立刻获得列排序、统一分页/空状态与按当前筛选条件流式导出 CSV。</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="htmx422">2. 两个高频实战陷阱与解法</h2>
+
+<h3>陷阱 1：HTMX 2.x 默认不渲染 <code>422 Unprocessable Entity</code></h3>
+<div class="box warn">
+  <div class="t">&#9888; 为什么弹窗校验失败时前端没反应？</div>
+  <p>
+    语义上，表单验证失败返回 HTTP <code>422</code> 最规范，但 HTMX 2.0 默认把 <code>4xx</code> 全部视为 <code>swap: false</code>。
+    在 <code>static/js/app.js</code> 中监听 <code>htmx:beforeSwap</code>，仅对 <code>xhr.status === 422</code> 放行
+    <code>shouldSwap = true; isError = false;</code>，既能让表单错误原地回显，又保持 <code>403 / 404 / 500</code> 绝不破坏 DOM！
+  </p>
+</div>
+
+<h3>陷阱 2：HTMX 搜索后，外部「导出 CSV」按钮链接过期</h3>
+<p>
+  如果把「导出 CSV」链接放在局部刷新区域外部，用户敲搜索词后表格局部刷新了，但外部链接还停留在初始 <code>?export=csv</code>。
+  把导出按钮放进随 HTMX 一起刷新的表格卡片顶栏内（使用 <code>{% export_csv_url request %}</code>），每次筛选/排序都会自动同步最新导出链接，零额外 JS。
+</p>
+
+<h2 id="csv-security">3. 业务模块只需 6 行声明即可获得排序 + 安全导出</h2>
+
+<div class="code" data-lang="python" data-file="继承 BaseListViewMixin 的极简声明示例">
+<pre>
+class UserListView(RBACAccessMixin, BaseListViewMixin, TemplateView):
+    allowed_sort_fields = ("username", "email", "date_joined", "last_login")
+    default_sort = "-date_joined"
+    export_filename = "users.csv"
+    export_fields = (
+        ("用户名", "username"),
+        ("显示名称", "full_display_name"),
+        ("角色", lambda u: ", ".join(r.name for r in u.rbac_roles.all())),
+    )
+</pre>
+</div>
+
+<h2 id="verify">4. 验证命令与结果</h2>
+
+<div class="code" data-lang="bash" data-file="M5 质量门禁验证">
+<pre>
+make css
+node --check static/js/app.js
+make check &amp;&amp; uv run pytest --cov=apps --cov-report=term-missing
+</pre>
+</div>
+
+<ul>
+  <li><strong>自动化测试</strong>：<code>48 passed in 0.88s</code>（0 warnings），<code>apps/</code> 总覆盖率 <strong>88%</strong>（<code>exports.py</code> 91%、<code>ui_components.py</code> 94%）。</li>
+  <li><strong>安全验证</strong>：覆盖 7 类 CSV 公式注入载荷（<code>=</code> / <code>+</code> / <code>-</code> / <code>@</code> / <code>\t</code> / <code>\r</code> / 前导空格+<code>=</code>）、<code>Content-Disposition</code> 换行注入、非白名单排序字段回退与无权限导出 403 拦截。</li>
+</ul>
+
+<div class="exercise">
+  <h3>动手体验 M5 提效套件</h3>
+  <ol>
+    <li>登录后台打开「用户管理」，点击表头「用户」「邮箱」「最近登录」观察 URL 与表格排序实时切换。</li>
+    <li>输入关键词筛选后，点击表格右上角「导出当前列表 (CSV)」，用 Excel 或文本编辑器打开验证中文无乱码且仅包含筛选结果。</li>
+    <li>在「角色管理」点击某非内置角色的「删除」，体验全局 DaisyUI 二次确认弹窗替代浏览器原生 <code>confirm()</code>。</li>
+    <li>审查本里程碑改动：<code>git diff v0.5.0-rbac..v0.6.0-crud-kit</code>。</li>
+  </ol>
+</div>
+
+<div id="pager"></div>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

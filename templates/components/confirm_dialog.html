@@ -1,0 +1,14 @@
+{# Global DaisyUI Confirm Dialog intercepting htmx:confirm (replaces window.confirm) #}
+<dialog id="global-confirm-modal" class="modal">
+  <div class="modal-box max-w-md space-y-4">
+    <h3 class="font-bold text-lg">请确认操作</h3>
+    <p id="global-confirm-message" class="text-sm text-base-content/80"></p>
+    <div class="modal-action">
+      <button type="button" id="global-confirm-cancel" class="btn btn-ghost btn-sm">取消</button>
+      <button type="button" id="global-confirm-ok" class="btn btn-error btn-sm">确认执行</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button type="submit">close</button>
+  </form>
+</dialog>
