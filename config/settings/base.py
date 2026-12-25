@@ -23,6 +23,14 @@ DEBUG = env("DJANGO_DEBUG")
 ALLOWED_HOSTS = env("DJANGO_ALLOWED_HOSTS")
 ADMIN_URL = env("DJANGO_ADMIN_URL")
 
+# Configurable site branding defaults (overridable at runtime via sysconfig SystemSetting)
+SITE_NAME = env("DJANGO_SITE_NAME", default="CDS Starter")
+SITE_TITLE = env("DJANGO_SITE_TITLE", default="CDS 管理控制台")
+SITE_SUBTITLE = env("DJANGO_SITE_SUBTITLE", default="Django 5.2 LTS · 安全认证中心")
+SITE_LOGO_TEXT = env("DJANGO_SITE_LOGO_TEXT", default="D5")
+SITE_LOGO_URL = env("DJANGO_SITE_LOGO_URL", default="")
+SITE_FOOTER_TEXT = env("DJANGO_SITE_FOOTER_TEXT", default="Django 5.2 LTS · HAT Stack")
+
 # Application definition
 DJANGO_APPS = [
     "django.contrib.admin",

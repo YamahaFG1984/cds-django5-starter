@@ -1,53 +1,57 @@
 {% extends "layouts/admin.html" %}
+{% load ui_icons %}
 
-{% block title %}审计日志 · CDS Django 5 Starter{% endblock %}
+{% block title %}审计日志 · {{ site_brand.name }}{% endblock %}
 {% block breadcrumbs %}<li>系统管理</li><li>审计日志</li>{% endblock %}
 
 {% block content %}
-<div class="space-y-4">
+<div class="space-y-5">
   <div>
-    <h1 class="text-2xl font-bold">操作审计日志</h1>
-    <p class="text-sm text-base-content/70 mt-0.5">
+    <h1 class="text-2xl font-semibold text-base-content">操作审计日志</h1>
+    <p class="text-sm text-base-content/60 mt-1">
       显式服务层审计记录（只读不可删改），完整留存操作人快照、变更前后 JSON Diff、IP 与链路 Request ID。
     </p>
   </div>
 
   <form
     id="audit-filter-form"
-    class="card bg-base-100 border border-base-300 shadow-sm p-3 flex flex-wrap items-center gap-3"
+    class="bg-base-100 rounded-xl border border-base-300/80 shadow-xs p-4 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3"
     hx-get="{% url 'audit:log_list' %}"
     hx-target="#audit-table-container"
     hx-swap="innerHTML"
     hx-push-url="true"
     hx-trigger="submit, change from:select, change from:input[type='date']"
   >
-    <input
-      type="search"
-      name="q"
-      value="{{ q }}"
-      placeholder="搜索操作人 / 动作 / 目标 / Request ID..."
-      class="input input-bordered input-sm flex-1 min-w-52"
-      hx-get="{% url 'audit:log_list' %}"
-      hx-target="#audit-table-container"
-      hx-include="#audit-filter-form"
-      hx-push-url="true"
-      hx-trigger="keyup changed delay:300ms, search"
-    >
-    <select name="action" class="select select-bordered select-sm">
+    <label class="input w-full sm:flex-1 sm:min-w-64 flex items-center gap-2">
+      {% ui_icon "search" "w-4 h-4 text-base-content/45 shrink-0" %}
+      <input
+        type="search"
+        name="q"
+        value="{{ q }}"
+        placeholder="搜索操作人 / 动作 / 目标 / Request ID..."
+        class="grow text-sm"
+        hx-get="{% url 'audit:log_list' %}"
+        hx-target="#audit-table-container"
+        hx-include="#audit-filter-form"
+        hx-push-url="true"
+        hx-trigger="keyup changed delay:300ms, search"
+      >
+    </label>
+    <select name="action" class="select w-full sm:w-44 text-sm">
       <option value="">全部动作</option>
       {% for act in action_choices %}
         <option value="{{ act }}" {% if selected_action == act %}selected{% endif %}>{{ act }}</option>
       {% endfor %}
     </select>
-    <select name="target_model" class="select select-bordered select-sm">
+    <select name="target_model" class="select w-full sm:w-44 text-sm">
       <option value="">全部模块</option>
       {% for mdl in model_choices %}
         <option value="{{ mdl }}" {% if selected_model == mdl %}selected{% endif %}>{{ mdl }}</option>
       {% endfor %}
     </select>
-    <input type="date" name="date_from" value="{{ date_from }}" class="input input-bordered input-sm" title="起始日期">
-    <input type="date" name="date_to" value="{{ date_to }}" class="input input-bordered input-sm" title="截止日期">
-    <button type="submit" class="btn btn-outline btn-sm">筛选</button>
+    <input type="date" name="date_from" value="{{ date_from }}" class="input w-full sm:w-40 text-sm" title="起始日期">
+    <input type="date" name="date_to" value="{{ date_to }}" class="input w-full sm:w-40 text-sm" title="截止日期">
+    <button type="submit" class="btn btn-neutral btn-outline sm:w-auto px-5">筛选</button>
   </form>
 
   <div id="audit-table-container">

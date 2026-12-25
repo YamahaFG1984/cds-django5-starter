@@ -1,7 +1,7 @@
 {% load ui_components %}
-<div class="card bg-base-100 border border-base-300 shadow-sm overflow-hidden">
+<div class="bg-base-100 rounded-xl border border-base-300/80 shadow-xs overflow-hidden">
   <div class="overflow-x-auto">
-    <table class="table table-sm">
+    <table class="table">
       <thead>
         <tr>
           <th>排序</th>
@@ -13,18 +13,18 @@
       </thead>
       <tbody>
         {% for item in items %}
-          <tr class="hover">
-            <td class="font-mono text-xs">{{ item.sort_order }}</td>
-            <td class="font-mono text-sm">{{ item.value }}</td>
+          <tr class="hover:bg-base-200/50 transition-colors">
+            <td class="font-mono text-sm tabular-nums text-base-content/70">{{ item.sort_order }}</td>
+            <td class="font-mono text-sm font-medium">{{ item.value }}</td>
             <td>{% ui_badge item.label item.badge_style %}</td>
             <td>{% if item.is_active %}{% ui_badge "启用" "success" %}{% else %}{% ui_badge "停用" "ghost" %}{% endif %}</td>
-            <td class="text-right">
-              <div class="inline-flex gap-1">
+            <td class="text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
                 {% if perms.sysconfig.change_dictitem %}
-                  <button type="button" class="btn btn-ghost btn-xs" hx-get="{% url 'sysconfig:dict_item_edit' item.pk %}" hx-target="#global-modal-body" hx-swap="innerHTML">编辑</button>
+                  <button type="button" class="btn btn-ghost btn-sm font-normal text-primary hover:bg-primary/10" hx-get="{% url 'sysconfig:dict_item_edit' item.pk %}" hx-target="#global-modal-body" hx-swap="innerHTML">编辑</button>
                 {% endif %}
                 {% if perms.sysconfig.delete_dictitem %}
-                  <button type="button" class="btn btn-ghost btn-xs text-error" hx-post="{% url 'sysconfig:dict_item_delete' item.pk %}" hx-confirm="确认删除字典项「{{ item.label }}」？" hx-swap="none">删除</button>
+                  <button type="button" class="btn btn-ghost btn-sm font-normal text-error hover:bg-error/10" hx-post="{% url 'sysconfig:dict_item_delete' item.pk %}" hx-confirm="确认删除字典项「{{ item.label }}」？" hx-swap="none">删除</button>
                 {% endif %}
               </div>
             </td>

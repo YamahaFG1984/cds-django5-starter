@@ -1,89 +1,85 @@
 {% extends "layouts/admin.html" %}
 
-{% block title %}个人中心 · CDS Django 5 Starter{% endblock %}
+{% block title %}个人中心 · {{ site_brand.name }}{% endblock %}
 {% block breadcrumbs %}<li>个人中心</li>{% endblock %}
 
 {% block content %}
 <div class="max-w-2xl space-y-6">
   <div>
-    <h1 class="text-2xl font-bold">个人中心</h1>
-    <p class="text-sm text-base-content/70 mt-1">维护个人显示名、邮箱、预留绑定手机号与头像。</p>
+    <h1 class="text-2xl font-semibold text-base-content">个人中心</h1>
+    <p class="text-sm text-base-content/60 mt-1">维护个人显示名、邮箱、预留绑定手机号与头像。</p>
   </div>
 
-  <div class="card bg-base-100 border border-base-300 shadow-sm">
-    <div class="card-body">
-      <div class="flex items-center gap-4 pb-4 border-b border-base-300">
-        {% if request.user.avatar %}
-          <img src="{{ request.user.avatar.url }}" alt="avatar" class="w-14 h-14 rounded-full object-cover border border-base-300">
-        {% else %}
-          <div class="avatar placeholder">
-            <div class="bg-primary text-primary-content rounded-full w-14 font-bold text-lg">
-              <span>{{ request.user.full_display_name|slice:":1"|upper }}</span>
-            </div>
-          </div>
-        {% endif %}
-        <div>
-          <div class="font-semibold text-base">{{ request.user.full_display_name }}</div>
-          <div class="text-xs text-base-content/60 font-mono">
-            @{{ request.user.username }}
-            {% if request.user.last_login_ip %} · 上次登录 IP: {{ request.user.last_login_ip }}{% endif %}
-          </div>
+  <div class="bg-base-100 rounded-xl border border-base-300/80 shadow-xs p-6 space-y-5">
+    <div class="flex items-center gap-4 pb-5 border-b border-base-200">
+      {% if request.user.avatar %}
+        <img src="{{ request.user.avatar.url }}" alt="avatar" class="w-14 h-14 rounded-full object-cover ring-1 ring-base-300">
+      {% else %}
+        <span class="w-14 h-14 rounded-full bg-primary/15 text-primary font-bold text-xl grid place-items-center shrink-0">
+          {{ request.user.full_display_name|slice:":1"|upper }}
+        </span>
+      {% endif %}
+      <div>
+        <div class="font-semibold text-base text-base-content">{{ request.user.full_display_name }}</div>
+        <div class="text-xs text-base-content/55 font-mono mt-0.5">
+          @{{ request.user.username }}
+          {% if request.user.last_login_ip %} · 上次登录 IP: {{ request.user.last_login_ip }}{% endif %}
         </div>
       </div>
-
-      <form method="post" enctype="multipart/form-data" class="space-y-4 mt-2">
-        {% csrf_token %}
-
-        <label class="form-control w-full">
-          <div class="label"><span class="label-text font-medium">{{ form.display_name.label }}</span></div>
-          {{ form.display_name }}
-          {% if form.display_name.errors %}
-            <div class="label"><span class="label-text-alt text-error">{{ form.display_name.errors|join:" " }}</span></div>
-          {% endif %}
-        </label>
-
-        <label class="form-control w-full">
-          <div class="label"><span class="label-text font-medium">{{ form.email.label }}</span></div>
-          {{ form.email }}
-          {% if form.email.errors %}
-            <div class="label"><span class="label-text-alt text-error">{{ form.email.errors|join:" " }}</span></div>
-          {% endif %}
-        </label>
-
-        <label class="form-control w-full">
-          <div class="label">
-            <span class="label-text font-medium">{{ form.phone.label }}</span>
-            {% if request.user.is_phone_verified %}
-              <span class="badge badge-success badge-xs">已验证</span>
-            {% endif %}
-          </div>
-          {{ form.phone }}
-          {% if form.phone.errors %}
-            <div class="label"><span class="label-text-alt text-error">{{ form.phone.errors|join:" " }}</span></div>
-          {% endif %}
-        </label>
-
-        <label class="form-control w-full">
-          <div class="label"><span class="label-text font-medium">{{ form.avatar.label }}</span></div>
-          {{ form.avatar }}
-          {% if form.avatar.errors %}
-            <div class="label"><span class="label-text-alt text-error">{{ form.avatar.errors|join:" " }}</span></div>
-          {% endif %}
-        </label>
-
-        {% if request.user.avatar %}
-          <label class="label cursor-pointer justify-start gap-2 p-0">
-            {{ form.clear_avatar }}
-            <span class="label-text text-sm">{{ form.clear_avatar.label }}</span>
-          </label>
-        {% endif %}
-
-        <div class="flex items-center gap-3 pt-2">
-          <button type="submit" class="btn btn-primary btn-sm">保存资料</button>
-          <a href="{% url 'accounts:password_change' %}" class="btn btn-ghost btn-sm">修改密码</a>
-        </div>
-      </form>
     </div>
+
+    <form method="post" enctype="multipart/form-data" class="space-y-4">
+      {% csrf_token %}
+
+      <div class="flex flex-col gap-1.5">
+        <label class="text-sm font-medium text-base-content/90" for="{{ form.display_name.id_for_label }}">{{ form.display_name.label }}</label>
+        {{ form.display_name }}
+        {% if form.display_name.errors %}
+          <p class="text-xs text-error">{{ form.display_name.errors|join:" " }}</p>
+        {% endif %}
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label class="text-sm font-medium text-base-content/90" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+        {{ form.email }}
+        {% if form.email.errors %}
+          <p class="text-xs text-error">{{ form.email.errors|join:" " }}</p>
+        {% endif %}
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <div class="flex items-center justify-between">
+          <label class="text-sm font-medium text-base-content/90" for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>
+          {% if request.user.is_phone_verified %}
+            <span class="badge badge-success badge-soft badge-xs">已验证</span>
+          {% endif %}
+        </div>
+        {{ form.phone }}
+        {% if form.phone.errors %}
+          <p class="text-xs text-error">{{ form.phone.errors|join:" " }}</p>
+        {% endif %}
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label class="text-sm font-medium text-base-content/90" for="{{ form.avatar.id_for_label }}">{{ form.avatar.label }}</label>
+        {{ form.avatar }}
+        {% if form.avatar.errors %}
+          <p class="text-xs text-error">{{ form.avatar.errors|join:" " }}</p>
+        {% endif %}
+      </div>
+
+      {% if request.user.avatar %}
+        <label class="flex items-center gap-2 cursor-pointer select-none">
+          {{ form.clear_avatar }}
+          <span class="text-sm text-base-content/80">{{ form.clear_avatar.label }}</span>
+        </label>
+      {% endif %}
+
+      <div class="flex items-center gap-3 pt-2">
+        <button type="submit" class="btn btn-primary px-5">保存资料</button>
+        <a href="{% url 'accounts:password_change' %}" class="btn btn-ghost">修改密码</a>
+      </div>
+    </form>
   </div>
 </div>
 {% endblock %}

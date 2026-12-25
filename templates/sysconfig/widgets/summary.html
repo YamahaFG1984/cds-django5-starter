@@ -1,18 +1,16 @@
-<div class="card bg-base-100 border border-base-300 shadow-sm h-full">
-  <div class="card-body p-5">
-    <div class="flex items-center justify-between">
-      <h2 class="card-title text-base">字典与配置中心</h2>
-      <a href="{% url 'sysconfig:setting_list' %}" class="link link-primary text-xs">查看配置 →</a>
+<div class="bg-base-100 rounded-xl border border-base-300/80 shadow-xs p-6 h-full flex flex-col justify-between">
+  <div class="flex items-center justify-between">
+    <h2 class="text-base font-semibold text-base-content">字典与配置中心</h2>
+    <a href="{% url 'sysconfig:setting_list' %}" class="link link-hover text-sm text-primary font-medium">查看配置 →</a>
+  </div>
+  <div class="grid grid-cols-2 gap-3.5 mt-4">
+    <div class="p-4 rounded-xl bg-base-200/70 border border-base-300/50">
+      <div class="text-xs font-medium text-base-content/60">启用数据字典</div>
+      <div class="text-3xl font-semibold font-mono tabular-nums text-info mt-1.5">{{ dict_count }}</div>
     </div>
-    <div class="grid grid-cols-2 gap-3 mt-2">
-      <div class="p-3 rounded-lg bg-base-200">
-        <div class="text-xs text-base-content/60">启用数据字典</div>
-        <div class="text-2xl font-bold font-mono text-info mt-0.5">{{ dict_count }}</div>
-      </div>
-      <div class="p-3 rounded-lg bg-base-200">
-        <div class="text-xs text-base-content/60">动态系统参数</div>
-        <div class="text-2xl font-bold font-mono text-accent mt-0.5">{{ setting_count }}</div>
-      </div>
+    <div class="p-4 rounded-xl bg-base-200/70 border border-base-300/50">
+      <div class="text-xs font-medium text-base-content/60">动态系统参数</div>
+      <div class="text-3xl font-semibold font-mono tabular-nums text-accent mt-1.5">{{ setting_count }}</div>
     </div>
   </div>
 </div>

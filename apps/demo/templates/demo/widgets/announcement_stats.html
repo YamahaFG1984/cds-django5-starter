@@ -1,27 +1,25 @@
 {% load sysconfig_tags %}
-<div class="card bg-base-100 border border-base-300 shadow-sm">
-  <div class="card-body p-5">
-    <div class="flex items-center justify-between">
-      <div>
-        <h2 class="card-title text-base">系统公告动态（示例业务卡片）</h2>
-        <p class="text-xs text-base-content/60 mt-0.5">
-          共 <strong class="font-mono text-base-content">{{ total_count }}</strong> 条公告，已发布 <strong class="font-mono text-success">{{ published_count }}</strong> 条
-        </p>
-      </div>
-      <a href="{% url 'demo:announcement_list' %}" class="link link-primary text-xs">管理公告 →</a>
+<div class="bg-base-100 rounded-xl border border-base-300/80 shadow-xs p-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="text-base font-semibold text-base-content">系统公告动态（示例业务卡片）</h2>
+      <p class="text-xs text-base-content/60 mt-0.5">
+        共 <strong class="font-mono tabular-nums text-base-content">{{ total_count }}</strong> 条公告，已发布 <strong class="font-mono tabular-nums text-success">{{ published_count }}</strong> 条
+      </p>
     </div>
-    <ul class="divide-y divide-base-200 mt-2">
-      {% for ann in latest %}
-        <li class="py-2 flex items-center justify-between gap-2 text-sm">
-          <div class="flex items-center gap-2 min-w-0">
-            {% dict_badge "announcement_level" ann.level %}
-            <span class="truncate font-medium">{{ ann.title }}</span>
-          </div>
-          <span class="font-mono text-xs text-base-content/50 shrink-0">{{ ann.created_at|date:"m-d H:i" }}</span>
-        </li>
-      {% empty %}
-        <li class="py-3 text-xs text-base-content/50 text-center">暂无已发布公告</li>
-      {% endfor %}
-    </ul>
+    <a href="{% url 'demo:announcement_list' %}" class="link link-hover text-sm text-primary font-medium">管理公告 →</a>
   </div>
+  <ul class="divide-y divide-base-200 mt-4">
+    {% for ann in latest %}
+      <li class="py-3 flex items-center justify-between gap-3 text-sm">
+        <div class="flex items-center gap-2.5 min-w-0">
+          {% dict_badge "announcement_level" ann.level %}
+          <span class="truncate font-medium text-base-content">{{ ann.title }}</span>
+        </div>
+        <span class="font-mono text-xs tabular-nums text-base-content/50 shrink-0">{{ ann.created_at|date:"m-d H:i" }}</span>
+      </li>
+    {% empty %}
+      <li class="py-4 text-sm text-base-content/50 text-center">暂无已发布公告</li>
+    {% endfor %}
+  </ul>
 </div>

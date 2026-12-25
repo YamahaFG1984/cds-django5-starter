@@ -1,62 +1,66 @@
 {% extends "layouts/admin.html" %}
 {% load ui_components ui_icons %}
 
-{% block title %}用户管理 · CDS Django 5 Starter{% endblock %}
+{% block title %}用户管理 · {{ site_brand.name }}{% endblock %}
 {% block breadcrumbs %}<li>系统管理</li><li>用户管理</li>{% endblock %}
 
 {% block content %}
-<div class="space-y-4">
+<div class="space-y-5">
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
     <div>
-      <h1 class="text-2xl font-bold">用户管理</h1>
-      <p class="text-sm text-base-content/70 mt-0.5">管理后台账号、启用状态与 RBAC 角色分配。</p>
+      <h1 class="text-2xl font-semibold text-base-content">用户管理</h1>
+      <p class="text-sm text-base-content/60 mt-1">管理后台账号、启用状态与 RBAC 角色分配。</p>
     </div>
     {% if perms.accounts.add_user %}
       <button
         type="button"
-        class="btn btn-primary btn-sm"
+        class="btn btn-primary gap-1.5 shadow-xs"
         hx-get="{% url 'rbac:user_create' %}"
         hx-target="#global-modal-body"
         hx-swap="innerHTML"
       >
-        + 新增用户
+        {% ui_icon "plus" "w-4 h-4" %}
+        <span>新增用户</span>
       </button>
     {% endif %}
   </div>
 
   <form
     id="user-filter-form"
-    class="card bg-base-100 border border-base-300 shadow-sm p-3 flex flex-wrap items-center gap-3"
+    class="bg-base-100 rounded-xl border border-base-300/80 shadow-xs p-4 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3"
     hx-get="{% url 'rbac:user_list' %}"
     hx-target="#user-table-container"
     hx-swap="innerHTML"
     hx-push-url="true"
     hx-trigger="submit, change from:select"
   >
-    <input
-      type="search"
-      name="q"
-      value="{{ q }}"
-      placeholder="搜索用户名 / 邮箱 / 姓名 / 手机号..."
-      class="input input-bordered input-sm flex-1 min-w-52"
-      hx-get="{% url 'rbac:user_list' %}"
-      hx-target="#user-table-container"
-      hx-include="#user-filter-form"
-      hx-push-url="true"
-      hx-trigger="keyup changed delay:300ms, search"
-    >
-    <select name="status" class="select select-bordered select-sm">
+    <label class="input w-full sm:flex-1 sm:min-w-72 flex items-center gap-2">
+      {% ui_icon "search" "w-4 h-4 text-base-content/45 shrink-0" %}
+      <input
+        type="search"
+        name="q"
+        value="{{ q }}"
+        placeholder="搜索用户名 / 邮箱 / 姓名 / 手机号..."
+        class="grow text-sm"
+        hx-get="{% url 'rbac:user_list' %}"
+        hx-target="#user-table-container"
+        hx-include="#user-filter-form"
+        hx-push-url="true"
+        hx-trigger="keyup changed delay:300ms, search"
+      >
+    </label>
+    <select name="status" class="select w-full sm:w-36 text-sm">
       <option value="">全部状态</option>
       <option value="active" {% if status == "active" %}selected{% endif %}>启用</option>
       <option value="inactive" {% if status == "inactive" %}selected{% endif %}>停用</option>
     </select>
-    <select name="role" class="select select-bordered select-sm">
+    <select name="role" class="select w-full sm:w-44 text-sm">
       <option value="">全部角色</option>
       {% for role in roles %}
         <option value="{{ role.pk }}" {% if selected_role_id == role.pk %}selected{% endif %}>{{ role.name }}</option>
       {% endfor %}
     </select>
-    <button type="submit" class="btn btn-outline btn-sm">筛选</button>
+    <button type="submit" class="btn btn-neutral btn-outline sm:w-auto px-5">筛选</button>
   </form>
 
   <div

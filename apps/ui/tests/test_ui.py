@@ -93,3 +93,59 @@ def test_vendored_static_assets_exist_for_offline_deployment():
         asset = static_dir / rel
         assert asset.exists(), f"Missing static asset: {asset}"
         assert asset.stat().st_size > 500, f"Static asset unexpectedly empty: {asset}"
+
+
+@pytest.mark.django_db
+def test_site_branding_env_defaults_and_runtime_sysconfig_override(
+    client, settings, django_capture_on_commit_callbacks
+):
+    from django.core.cache import cache
+
+    from apps.sysconfig.services import create_system_setting
+
+    cache.clear()
+    settings.SITE_NAME = "星云中台"
+    settings.SITE_LOGO_TEXT = "XY"
+    settings.SITE_LOGO_URL = ""
+
+    user = UserFactory(is_superuser=True)
+    client.force_login(user)
+
+    resp1 = client.get(reverse("ui:home"))
+    html1 = resp1.content.decode()
+    assert "星云中台" in html1
+    assert "XY" in html1
+
+    # Runtime override via SystemSetting (zero restart)
+    with django_capture_on_commit_callbacks(execute=True):
+        create_system_setting(
+            actor=user,
+            key="site_name",
+            value_type="str",
+            raw_value="银河运营平台",
+        )
+        create_system_setting(
+            actor=user,
+            key="site_logo_url",
+            value_type="str",
+            raw_value="/static/img/custom-logo.svg",
+        )
+
+    resp2 = client.get(reverse("ui:home"))
+    html2 = resp2.content.decode()
+    assert "银河运营平台" in html2
+    assert 'src="/static/img/custom-logo.svg"' in html2
+
+
+@pytest.mark.django_db
+def test_site_logo_url_blocks_javascript_xss_scheme(client, settings):
+    from django.core.cache import cache
+
+    cache.clear()
+    settings.SITE_LOGO_URL = "javascript:alert(1)"
+    settings.SITE_LOGO_TEXT = "SAFE"
+
+    resp = client.get(reverse("accounts:login"))
+    html = resp.content.decode()
+    assert "javascript:alert" not in html
+    assert "SAFE" in html

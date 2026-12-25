@@ -2,61 +2,63 @@
 {% load ui_icons %}
 
 {% block body %}
-<div class="min-h-screen flex" x-data="adminShell()">
+<div class="min-h-screen flex bg-base-200" x-data="adminShell()">
   {# Mobile Drawer Backdrop #}
   <div
     x-cloak
     x-show="mobileOpen"
     x-transition.opacity
-    class="fixed inset-0 bg-neutral/50 z-30 lg:hidden"
+    class="fixed inset-0 bg-neutral/40 backdrop-blur-[1px] z-30 lg:hidden"
     @click="mobileOpen = false"
   ></div>
 
   {# Sidebar (Zero-invasion: populated exclusively by MenuRegistry) #}
   <aside
-    class="fixed lg:sticky top-0 left-0 z-40 h-dvh bg-base-100 border-r border-base-300 flex flex-col transition-all duration-200"
+    class="fixed lg:sticky top-0 left-0 z-40 h-dvh bg-base-100 border-r border-base-300/80 flex flex-col transition-all duration-200 shrink-0"
     :class="[
       mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
-      collapsed ? 'lg:w-20' : 'w-64'
+      collapsed ? 'lg:w-[72px]' : 'w-64'
     ]"
   >
-    <div class="h-16 px-4 flex items-center justify-between border-b border-base-300 shrink-0">
-      <a href="{% url 'ui:home' %}" class="flex items-center gap-2.5 font-bold text-base truncate">
-        <span class="w-8 h-8 rounded-lg bg-primary text-primary-content grid place-items-center font-mono text-sm shrink-0">D5</span>
-        <span x-show="!collapsed" class="truncate">CDS Starter</span>
-      </a>
-      <button
-        type="button"
-        class="btn btn-ghost btn-xs hidden lg:inline-flex"
-        @click="toggleSidebar()"
-        title="折叠 / 展开侧边栏"
-        aria-label="折叠或展开侧边栏"
+    <div
+      class="h-16 flex items-center border-b border-base-300/80 shrink-0 transition-all duration-200"
+      :class="collapsed ? 'px-4 lg:px-0 lg:justify-center' : 'px-4'"
+    >
+      <a
+        href="{% url 'ui:home' %}"
+        class="flex items-center gap-3 font-semibold text-[15px] tracking-tight min-w-0"
+        title="{{ site_brand.name }}"
       >
-        <span x-text="collapsed ? '»' : '«'"></span>
-      </button>
+        {% include "components/brand_logo.html" with size_class="w-9 h-9 rounded-lg text-sm" %}
+        <span x-show="!collapsed" class="truncate text-base-content">{{ site_brand.name }}</span>
+      </a>
     </div>
 
-    <nav class="flex-1 overflow-y-auto p-3 space-y-4" aria-label="主导航">
+    <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-5" aria-label="主导航">
       {% for group in sidebar_menu_groups %}
         <div>
           <div
             x-show="!collapsed"
-            class="px-3 mb-1.5 text-xs font-semibold uppercase tracking-wider text-base-content/50"
+            class="px-3 mb-2 text-[12px] font-semibold tracking-wide text-base-content/45"
           >
             {{ group.label }}
           </div>
-          <ul class="menu menu-sm p-0 gap-1">
+          {% if not forloop.first %}
+            <div x-cloak x-show="collapsed" class="hidden lg:block border-t border-base-200 mx-2 mb-3"></div>
+          {% endif %}
+          <ul class="menu w-full p-0 gap-1">
             {% for item in group.items %}
               <li>
                 <a
                   href="{{ item.url }}"
-                  class="{% if item.is_active %}active font-semibold{% endif %} flex items-center gap-2.5"
+                  class="{% if item.is_active %}menu-active{% endif %} flex items-center py-2.5 rounded-lg text-[14px] text-base-content/80 hover:text-base-content transition-colors"
+                  :class="collapsed ? 'px-3 gap-3 lg:px-0 lg:gap-0 lg:justify-center' : 'px-3 gap-3'"
                   title="{{ item.label }}"
                 >
-                  {% ui_icon item.icon "w-4 h-4 shrink-0" %}
+                  {% ui_icon item.icon "w-[18px] h-[18px] shrink-0 opacity-80" %}
                   <span x-show="!collapsed" class="flex-1 truncate">{{ item.label }}</span>
                   {% if item.badge %}
-                    <span x-show="!collapsed" class="badge badge-xs badge-primary">{{ item.badge }}</span>
+                    <span x-show="!collapsed" class="badge badge-xs badge-primary badge-soft">{{ item.badge }}</span>
                   {% endif %}
                 </a>
               </li>
@@ -64,36 +66,45 @@
           </ul>
         </div>
       {% empty %}
-        <div class="px-3 py-2 text-xs text-base-content/50">暂无可用菜单</div>
+        <div class="px-3 py-2 text-sm text-base-content/50">暂无可用菜单</div>
       {% endfor %}
     </nav>
 
-    <div class="p-3 border-t border-base-300 text-xs text-base-content/50 shrink-0" x-show="!collapsed">
-      <div>Django 5.2 LTS · HAT Stack</div>
+    <div class="px-4 py-3 border-t border-base-300/80 text-xs text-base-content/50 shrink-0" x-show="!collapsed">
+      <div class="font-medium text-base-content/65 truncate">{{ site_brand.footer_text }}</div>
       {% if current_request_id %}
-        <div class="font-mono truncate mt-0.5" title="Request ID">RID: {{ current_request_id|slice:":12" }}</div>
+        <div class="font-mono truncate mt-0.5 opacity-75" title="Request ID">RID: {{ current_request_id|slice:":12" }}</div>
       {% endif %}
     </div>
   </aside>
 
   {# Main Content Area #}
   <div class="flex-1 flex flex-col min-w-0">
-    <header class="navbar bg-base-100 border-b border-base-300 sticky top-0 z-20 px-4 gap-2">
-      <div class="flex-none lg:hidden">
+    <header class="navbar min-h-16 h-16 bg-base-100/95 backdrop-blur border-b border-base-300/80 sticky top-0 z-20 px-4 md:px-6 gap-3">
+      <div class="flex-none flex items-center">
         <button
           type="button"
-          class="btn btn-ghost btn-square btn-sm"
+          class="btn btn-ghost btn-square btn-sm lg:hidden text-base-content/75"
           @click="mobileOpen = !mobileOpen"
           aria-label="打开菜单"
         >
           {% ui_icon "menu" "w-5 h-5" %}
         </button>
+        <button
+          type="button"
+          class="btn btn-ghost btn-square btn-sm hidden lg:inline-flex text-base-content/70 hover:text-base-content"
+          @click="toggleSidebar()"
+          title="折叠 / 展开侧边栏"
+          aria-label="折叠或展开侧边栏"
+        >
+          {% ui_icon "panel-left" "w-[18px] h-[18px]" %}
+        </button>
       </div>
 
       <div class="flex-1 min-w-0">
-        <div class="breadcrumbs text-sm p-0">
+        <div class="breadcrumbs text-sm p-0 text-base-content/70">
           <ul>
-            <li><a href="{% url 'ui:home' %}">工作台</a></li>
+            <li><a href="{% url 'ui:home' %}" class="hover:text-primary transition-colors">工作台</a></li>
             {% block breadcrumbs %}{% endblock %}
           </ul>
         </div>
@@ -102,17 +113,18 @@
       <div class="flex-none flex items-center gap-2">
         {# DaisyUI Theme Switcher #}
         <div class="dropdown dropdown-end">
-          <div tabindex="0" role="button" class="btn btn-ghost btn-sm gap-1.5" aria-label="切换主题">
+          <div tabindex="0" role="button" class="btn btn-ghost btn-sm gap-2 font-normal text-base-content/80" aria-label="切换主题">
             {% ui_icon "palette" "w-4 h-4" %}
-            <span class="hidden sm:inline text-xs" x-text="theme"></span>
+            <span class="hidden sm:inline text-[13px]">主题</span>
           </div>
-          <ul tabindex="0" class="dropdown-content menu bg-base-100 rounded-box z-30 w-44 p-2 shadow-lg border border-base-300">
+          <ul tabindex="0" class="dropdown-content menu bg-base-100 rounded-xl z-30 w-48 p-2 shadow-lg border border-base-300/80 mt-2">
             {% for theme_key, theme_label in ui_themes %}
               <li>
                 <button
                   type="button"
+                  class="text-[13px] py-2 rounded-lg"
                   @click="setTheme('{{ theme_key }}')"
-                  :class="theme === '{{ theme_key }}' ? 'active font-semibold' : ''"
+                  :class="theme === '{{ theme_key }}' ? 'menu-active font-semibold' : ''"
                 >
                   {{ theme_label }}
                 </button>
@@ -124,24 +136,24 @@
         {# Authenticated User Dropdown Menu #}
         {% if request.user.is_authenticated %}
           <div class="dropdown dropdown-end">
-            <div tabindex="0" role="button" class="btn btn-ghost btn-sm gap-2">
+            <div tabindex="0" role="button" class="btn btn-ghost btn-sm gap-2.5 pl-1.5 pr-2.5">
               {% if request.user.avatar %}
-                <img src="{{ request.user.avatar.url }}" alt="avatar" class="w-6 h-6 rounded-full object-cover">
+                <img src="{{ request.user.avatar.url }}" alt="avatar" class="w-7 h-7 rounded-full object-cover ring-1 ring-base-300">
               {% else %}
-                <span class="w-6 h-6 rounded-full bg-primary text-primary-content text-xs font-bold grid place-items-center">
+                <span class="w-7 h-7 rounded-full bg-primary/15 text-primary text-xs font-bold grid place-items-center">
                   {{ request.user.full_display_name|slice:":1"|upper }}
                 </span>
               {% endif %}
-              <span class="hidden sm:inline text-xs font-medium max-w-28 truncate">{{ request.user.full_display_name }}</span>
+              <span class="hidden sm:inline text-sm font-medium max-w-32 truncate">{{ request.user.full_display_name }}</span>
             </div>
-            <ul tabindex="0" class="dropdown-content menu bg-base-100 rounded-box z-30 w-48 p-2 shadow-lg border border-base-300">
-              <li class="menu-title text-xs font-mono">@{{ request.user.username }}</li>
-              <li><a href="{% url 'accounts:profile' %}">个人中心</a></li>
-              <li><a href="{% url 'accounts:password_change' %}">修改密码</a></li>
+            <ul tabindex="0" class="dropdown-content menu bg-base-100 rounded-xl z-30 w-52 p-2 shadow-lg border border-base-300/80 mt-2">
+              <li class="menu-title text-xs font-mono text-base-content/50 px-3 py-1.5">@{{ request.user.username }}</li>
+              <li><a href="{% url 'accounts:profile' %}" class="text-sm py-2 rounded-lg">个人中心</a></li>
+              <li><a href="{% url 'accounts:password_change' %}" class="text-sm py-2 rounded-lg">修改密码</a></li>
               <li class="mt-1 pt-1 border-t border-base-200">
                 <form method="post" action="{% url 'accounts:logout' %}" class="p-0">
                   {% csrf_token %}
-                  <button type="submit" class="w-full text-left px-3 py-1.5 text-error hover:bg-error/10 rounded-lg">
+                  <button type="submit" class="w-full text-left px-3 py-2 text-sm text-error hover:bg-error/10 rounded-lg cursor-pointer">
                     退出登录
                   </button>
                 </form>
@@ -149,12 +161,12 @@
             </ul>
           </div>
         {% else %}
-          <a href="{% url 'accounts:login' %}" class="btn btn-primary btn-xs">登录</a>
+          <a href="{% url 'accounts:login' %}" class="btn btn-primary btn-sm">登录</a>
         {% endif %}
       </div>
     </header>
 
-    <main id="main-content" class="flex-1 p-4 md:p-6 max-w-7xl w-full mx-auto">
+    <main id="main-content" class="flex-1 p-5 md:p-7 max-w-[1400px] w-full mx-auto">
       {% block content %}{% endblock %}
     </main>
   </div>

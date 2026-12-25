@@ -1,0 +1,13 @@
+{% if site_brand.logo_url %}
+  <img
+    src="{{ site_brand.logo_url }}"
+    alt="{{ site_brand.name }}"
+    class="{{ size_class|default:'w-9 h-9 rounded-lg' }} object-contain shrink-0"
+  >
+{% else %}
+  <span
+    class="{{ size_class|default:'w-9 h-9 rounded-lg text-sm' }} bg-primary text-primary-content grid place-items-center font-mono font-bold shadow-xs shrink-0 select-none"
+  >
+    {{ site_brand.logo_text|slice:":4" }}
+  </span>
+{% endif %}

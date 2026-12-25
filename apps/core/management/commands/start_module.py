@@ -22,7 +22,7 @@ def _render_files(name: str, title: str) -> dict[str, str]:
 
     list_tpl = (
         '{% extends "layouts/admin.html" %}\n\n'
-        f"{{% block title %}}{title} · CDS Django 5 Starter{{% endblock %}}\n"
+        f"{{% block title %}}{title} · {{{{ site_brand.name }}}}{{% endblock %}}\n"
         f"{{% block breadcrumbs %}}<li>业务模块</li><li>{title}</li>{{% endblock %}}\n\n"
         "{% block content %}\n"
         '<div class="space-y-4">\n'
@@ -45,22 +45,23 @@ def _render_files(name: str, title: str) -> dict[str, str]:
 
     table_tpl = (
         "{% load ui_components %}\n"
-        '<div class="card bg-base-100 border border-base-300 shadow-sm overflow-hidden">\n'
+        '<div class="bg-base-100 rounded-xl border border-base-300/80 shadow-xs overflow-hidden">\n'
         '  <div class="overflow-x-auto">\n'
-        '    <table class="table table-sm">\n'
+        '    <table class="table">\n'
         "      <thead>\n"
         '        <tr><th>名称</th><th>状态</th><th class="text-right">操作</th></tr>\n'
         "      </thead>\n"
         "      <tbody>\n"
         "        {% for item in items %}\n"
-        '          <tr class="hover">\n'
-        "            <td>{{ item.name }}</td>\n"
+        '          <tr class="hover:bg-base-200/50 transition-colors">\n'
+        '            <td class="font-medium">{{ item.name }}</td>\n'
         "            <td>\n"
         '              {% if item.is_active %}{% ui_badge "启用" "success" %}\n'
         '              {% else %}{% ui_badge "停用" "ghost" %}{% endif %}\n'
         "            </td>\n"
         '            <td class="text-right">\n'
-        '              <button type="button" class="btn btn-ghost btn-xs"\n'
+        '              <button type="button"\n'
+        '                class="btn btn-ghost btn-sm font-normal text-primary"\n'
         f"                hx-get=\"{{% url '{name}:item_edit' item.pk %}}\"\n"
         '                hx-target="#global-modal-body" hx-swap="innerHTML">编辑</button>\n'
         "            </td>\n"

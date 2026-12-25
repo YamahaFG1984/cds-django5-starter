@@ -7,6 +7,15 @@ from django.core.cache import cache
 from apps.sysconfig.models import DictItem, DictType, SystemSetting
 
 SYSCONFIG_CACHE_TTL_SECONDS = 30 * 60
+SITE_BRAND_CACHE_KEY = "sysconfig:site_brand"
+SITE_BRAND_SETTING_KEYS: tuple[str, ...] = (
+    "site_name",
+    "site_title",
+    "site_subtitle",
+    "site_logo_text",
+    "site_logo_url",
+    "site_footer_text",
+)
 
 
 def dict_cache_key(code: str) -> str:
@@ -80,6 +89,28 @@ def get_setting(key: str, default: Any = None, *, include_secret: bool = True) -
     return cached["value"]
 
 
+def get_site_brand_overrides() -> dict[str, str]:
+    """Batch-fetch all non-secret site_* branding overrides in 1 query with 1 Redis key."""
+    cached = cache.get(SITE_BRAND_CACHE_KEY)
+    if cached is not None:
+        return dict(cached)
+
+    rows = SystemSetting.objects.filter(
+        key__in=SITE_BRAND_SETTING_KEYS,
+        is_secret=False,
+    ).only("key", "value_type", "raw_value")
+    overrides: dict[str, str] = {}
+    for obj in rows:
+        val = obj.typed_value()
+        if val is not None:
+            text = str(val).strip()
+            if text:
+                overrides[obj.key] = text
+
+    cache.set(SITE_BRAND_CACHE_KEY, overrides, timeout=SYSCONFIG_CACHE_TTL_SECONDS)
+    return overrides
+
+
 def invalidate_dict_cache(code: str) -> None:
     """Evict a single dictionary cache key explicitly."""
     if code:
@@ -87,6 +118,9 @@ def invalidate_dict_cache(code: str) -> None:
 
 
 def invalidate_setting_cache(key: str) -> None:
-    """Evict a single system setting cache key explicitly."""
+    """Evict a single system setting cache key (plus site_brand aggregate when applicable)."""
     if key:
-        cache.delete(setting_cache_key(key))
+        clean = key.strip().lower()
+        cache.delete(setting_cache_key(clean))
+        if clean in SITE_BRAND_SETTING_KEYS:
+            cache.delete(SITE_BRAND_CACHE_KEY)

@@ -1,15 +1,15 @@
 <div class="space-y-6">
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
     <div>
-      <h1 class="text-2xl font-bold">工作台</h1>
-      <p class="text-sm text-base-content/70 mt-1">
-        欢迎回来，<strong>{{ request.user.full_display_name }}</strong>。以下卡片由各模块通过 <code>DashboardWidgetRegistry</code> 按权限动态挂载。
+      <h1 class="text-2xl font-semibold text-base-content">工作台</h1>
+      <p class="text-sm text-base-content/60 mt-1">
+        欢迎回来，<strong class="text-base-content font-medium">{{ request.user.full_display_name }}</strong>。以下卡片由各模块通过 <code class="text-xs bg-base-300/60 px-1.5 py-0.5 rounded">DashboardWidgetRegistry</code> 按权限动态挂载。
       </p>
     </div>
     <div class="flex flex-wrap gap-2">
       <button
         type="button"
-        class="btn btn-outline btn-xs"
+        class="btn btn-outline btn-sm border-base-300 font-normal"
         hx-post="{% url 'ui:preview_toast' %}"
         hx-vals='{"level": "success"}'
         hx-swap="none"
@@ -18,7 +18,7 @@
       </button>
       <button
         type="button"
-        class="btn btn-outline btn-xs"
+        class="btn btn-outline btn-sm border-base-300 font-normal"
         hx-get="{% url 'ui:preview_modal' %}"
         hx-target="#global-modal-body"
         hx-swap="innerHTML"
@@ -29,7 +29,7 @@
   </div>
 
   {% if rendered_widgets %}
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
       {% for w in rendered_widgets %}
         <div class="{% if w.col_span >= 2 %}lg:col-span-2{% endif %}">
           {{ w.html }}
@@ -37,14 +37,12 @@
       {% endfor %}
     </div>
   {% else %}
-    <div class="card bg-base-100 border border-base-300 shadow-sm">
-      <div class="card-body">
-        <h2 class="card-title text-lg">欢迎使用 CDS 管理控制台</h2>
-        <p class="text-sm text-base-content/70">
-          当前账号尚未分配管理类工作台卡片权限；你可以从左侧导航访问有权限的业务菜单，或进入
-          <a href="{% url 'accounts:profile' %}" class="link link-primary">个人中心</a> 维护账号信息。
-        </p>
-      </div>
+    <div class="bg-base-100 rounded-xl border border-base-300/80 shadow-xs p-6">
+      <h2 class="text-lg font-semibold text-base-content">欢迎使用 {{ site_brand.title }}</h2>
+      <p class="text-sm text-base-content/65 mt-2">
+        当前账号尚未分配管理类工作台卡片权限；你可以从左侧导航访问有权限的业务菜单，或进入
+        <a href="{% url 'accounts:profile' %}" class="link link-primary">个人中心</a> 维护账号信息。
+      </p>
     </div>
   {% endif %}
 </div>

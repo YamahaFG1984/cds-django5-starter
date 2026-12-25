@@ -1,56 +1,61 @@
 {% extends "layouts/admin.html" %}
+{% load ui_icons %}
 
-{% block title %}系统配置 · CDS Django 5 Starter{% endblock %}
+{% block title %}系统配置 · {{ site_brand.name }}{% endblock %}
 {% block breadcrumbs %}<li>系统管理</li><li>系统配置</li>{% endblock %}
 
 {% block content %}
-<div class="space-y-4">
+<div class="space-y-5">
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
     <div>
-      <h1 class="text-2xl font-bold">系统配置中心</h1>
-      <p class="text-sm text-base-content/70 mt-0.5">类型化运行时动态参数（<code>str / int / bool / json</code>），敏感值自动脱敏并带 Redis 精准失效。</p>
+      <h1 class="text-2xl font-semibold text-base-content">系统配置中心</h1>
+      <p class="text-sm text-base-content/60 mt-1">类型化运行时动态参数（<code>str / int / bool / json</code>），敏感值自动脱敏并带 Redis 精准失效。</p>
     </div>
     {% if perms.sysconfig.add_systemsetting %}
       <button
         type="button"
-        class="btn btn-primary btn-sm"
+        class="btn btn-primary gap-1.5 shadow-xs"
         hx-get="{% url 'sysconfig:setting_create' %}"
         hx-target="#global-modal-body"
         hx-swap="innerHTML"
       >
-        + 新增配置
+        {% ui_icon "plus" "w-4 h-4" %}
+        <span>新增配置</span>
       </button>
     {% endif %}
   </div>
 
   <form
     id="setting-filter-form"
-    class="card bg-base-100 border border-base-300 shadow-sm p-3 flex flex-wrap items-center gap-3"
+    class="bg-base-100 rounded-xl border border-base-300/80 shadow-xs p-4 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3"
     hx-get="{% url 'sysconfig:setting_list' %}"
     hx-target="#setting-table-container"
     hx-swap="innerHTML"
     hx-push-url="true"
     hx-trigger="submit, change from:select"
   >
-    <input
-      type="search"
-      name="q"
-      value="{{ q }}"
-      placeholder="搜索配置键 / 说明..."
-      class="input input-bordered input-sm flex-1 min-w-52"
-      hx-get="{% url 'sysconfig:setting_list' %}"
-      hx-target="#setting-table-container"
-      hx-include="#setting-filter-form"
-      hx-push-url="true"
-      hx-trigger="keyup changed delay:300ms, search"
-    >
-    <select name="value_type" class="select select-bordered select-sm">
+    <label class="input w-full sm:flex-1 sm:min-w-72 flex items-center gap-2">
+      {% ui_icon "search" "w-4 h-4 text-base-content/45 shrink-0" %}
+      <input
+        type="search"
+        name="q"
+        value="{{ q }}"
+        placeholder="搜索配置键 / 说明..."
+        class="grow text-sm"
+        hx-get="{% url 'sysconfig:setting_list' %}"
+        hx-target="#setting-table-container"
+        hx-include="#setting-filter-form"
+        hx-push-url="true"
+        hx-trigger="keyup changed delay:300ms, search"
+      >
+    </label>
+    <select name="value_type" class="select w-full sm:w-40 text-sm">
       <option value="">全部类型</option>
       {% for vt_val, vt_label in value_type_choices %}
         <option value="{{ vt_val }}" {% if value_type == vt_val %}selected{% endif %}>{{ vt_label }}</option>
       {% endfor %}
     </select>
-    <button type="submit" class="btn btn-outline btn-sm">筛选</button>
+    <button type="submit" class="btn btn-neutral btn-outline sm:w-auto px-5">筛选</button>
   </form>
 
   <div

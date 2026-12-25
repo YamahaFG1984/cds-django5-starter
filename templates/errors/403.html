@@ -1,6 +1,6 @@
 {% extends "layouts/base.html" %}
 
-{% block title %}403 无访问权限 · CDS Django 5 Starter{% endblock %}
+{% block title %}403 无访问权限 · {{ site_brand.name|default:"CDS Starter" }}{% endblock %}
 
 {% block body %}
 <main class="min-h-screen grid place-items-center p-6">

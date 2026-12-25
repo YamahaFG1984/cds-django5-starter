@@ -1,63 +1,68 @@
 {% extends "layouts/admin.html" %}
+{% load ui_icons %}
 
-{% block title %}系统公告 · CDS Django 5 Starter{% endblock %}
+{% block title %}系统公告 · {{ site_brand.name }}{% endblock %}
 {% block breadcrumbs %}<li>业务演示</li><li>系统公告</li>{% endblock %}
 
 {% block content %}
-<div class="space-y-4">
+<div class="space-y-5">
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
     <div>
-      <h1 class="text-2xl font-bold">系统公告（可拔插示例业务）</h1>
-      <p class="text-sm text-base-content/70 mt-0.5">
+      <h1 class="text-2xl font-semibold text-base-content">系统公告（可拔插示例业务）</h1>
+      <p class="text-sm text-base-content/60 mt-1">
         本模块完整演示如何零修改核心代码接入菜单、RBAC、HTMX CRUD、CSV 导出、字典徽章、审计日志与工作台卡片。
       </p>
     </div>
     {% if perms.demo.add_announcement %}
       <button
         type="button"
-        class="btn btn-primary btn-sm"
+        class="btn btn-primary gap-1.5 shadow-xs"
         hx-get="{% url 'demo:announcement_create' %}"
         hx-target="#global-modal-body"
         hx-swap="innerHTML"
       >
-        + 发布公告
+        {% ui_icon "plus" "w-4 h-4" %}
+        <span>发布公告</span>
       </button>
     {% endif %}
   </div>
 
   <form
     id="demo-filter-form"
-    class="card bg-base-100 border border-base-300 shadow-sm p-3 flex flex-wrap items-center gap-3"
+    class="bg-base-100 rounded-xl border border-base-300/80 shadow-xs p-4 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3"
     hx-get="{% url 'demo:announcement_list' %}"
     hx-target="#demo-table-container"
     hx-swap="innerHTML"
     hx-push-url="true"
     hx-trigger="submit, change from:select"
   >
-    <input
-      type="search"
-      name="q"
-      value="{{ q }}"
-      placeholder="搜索公告标题 / 正文..."
-      class="input input-bordered input-sm flex-1 min-w-52"
-      hx-get="{% url 'demo:announcement_list' %}"
-      hx-target="#demo-table-container"
-      hx-include="#demo-filter-form"
-      hx-push-url="true"
-      hx-trigger="keyup changed delay:300ms, search"
-    >
-    <select name="level" class="select select-bordered select-sm">
+    <label class="input w-full sm:flex-1 sm:min-w-72 flex items-center gap-2">
+      {% ui_icon "search" "w-4 h-4 text-base-content/45 shrink-0" %}
+      <input
+        type="search"
+        name="q"
+        value="{{ q }}"
+        placeholder="搜索公告标题 / 正文..."
+        class="grow text-sm"
+        hx-get="{% url 'demo:announcement_list' %}"
+        hx-target="#demo-table-container"
+        hx-include="#demo-filter-form"
+        hx-push-url="true"
+        hx-trigger="keyup changed delay:300ms, search"
+      >
+    </label>
+    <select name="level" class="select w-full sm:w-36 text-sm">
       <option value="">全部级别</option>
       {% for lv, lv_label in level_choices %}
         <option value="{{ lv }}" {% if level == lv %}selected{% endif %}>{{ lv_label }}</option>
       {% endfor %}
     </select>
-    <select name="published" class="select select-bordered select-sm">
+    <select name="published" class="select w-full sm:w-36 text-sm">
       <option value="">全部状态</option>
       <option value="yes" {% if published == "yes" %}selected{% endif %}>已发布</option>
       <option value="no" {% if published == "no" %}selected{% endif %}>草稿</option>
     </select>
-    <button type="submit" class="btn btn-outline btn-sm">筛选</button>
+    <button type="submit" class="btn btn-neutral btn-outline sm:w-auto px-5">筛选</button>
   </form>
 
   <div

@@ -1,16 +1,16 @@
 {% load ui_components ui_icons %}
-<div class="card bg-base-100 border border-base-300 shadow-sm overflow-hidden">
-  <div class="px-4 py-2.5 border-b border-base-200 flex items-center justify-between text-xs text-base-content/70">
-    <span>共 <strong class="font-mono text-base-content">{{ page_obj.paginator.count }}</strong> 位用户</span>
+<div class="bg-base-100 rounded-xl border border-base-300/80 shadow-xs overflow-hidden">
+  <div class="px-5 py-3 border-b border-base-200 flex items-center justify-between text-sm text-base-content/70">
+    <span class="tabular-nums">共 <strong class="font-semibold text-base-content">{{ page_obj.paginator.count }}</strong> 位用户</span>
     {% if can_export_csv %}
-      <a href="{% export_csv_url request %}" class="btn btn-ghost btn-xs gap-1">
-        {% ui_icon "download" "w-3.5 h-3.5" %}
-        导出当前列表 (CSV)
+      <a href="{% export_csv_url request %}" class="btn btn-ghost btn-sm gap-1.5 font-normal text-base-content/75">
+        {% ui_icon "download" "w-4 h-4" %}
+        <span>导出当前列表 (CSV)</span>
       </a>
     {% endif %}
   </div>
   <div class="overflow-x-auto">
-    <table class="table table-sm">
+    <table class="table">
       <thead>
         <tr>
           <th>
@@ -19,7 +19,7 @@
               hx-get="{% sort_url request 'username' active_sort %}"
               hx-target="#user-table-container"
               hx-push-url="true"
-              class="inline-flex items-center gap-1 hover:text-primary"
+              class="inline-flex items-center gap-1 hover:text-primary transition-colors"
             >
               用户 <span class="text-xs opacity-60">{% sort_indicator active_sort 'username' %}</span>
             </a>
@@ -30,7 +30,7 @@
               hx-get="{% sort_url request 'email' active_sort %}"
               hx-target="#user-table-container"
               hx-push-url="true"
-              class="inline-flex items-center gap-1 hover:text-primary"
+              class="inline-flex items-center gap-1 hover:text-primary transition-colors"
             >
               邮箱 / 手机 <span class="text-xs opacity-60">{% sort_indicator active_sort 'email' %}</span>
             </a>
@@ -43,7 +43,7 @@
               hx-get="{% sort_url request 'last_login' active_sort %}"
               hx-target="#user-table-container"
               hx-push-url="true"
-              class="inline-flex items-center gap-1 hover:text-primary"
+              class="inline-flex items-center gap-1 hover:text-primary transition-colors"
             >
               最近登录 <span class="text-xs opacity-60">{% sort_indicator active_sort 'last_login' %}</span>
             </a>
@@ -53,26 +53,26 @@
       </thead>
       <tbody>
         {% for u in users %}
-          <tr class="hover">
+          <tr class="hover:bg-base-200/50 transition-colors">
             <td>
-              <div class="font-medium">{{ u.full_display_name }}</div>
-              <div class="text-xs text-base-content/60 font-mono">@{{ u.username }}</div>
+              <div class="font-medium text-base-content">{{ u.full_display_name }}</div>
+              <div class="text-xs text-base-content/55 font-mono mt-0.5">@{{ u.username }}</div>
             </td>
             <td>
-              <div class="text-sm">{{ u.email }}</div>
+              <div class="text-sm text-base-content/90">{{ u.email }}</div>
               {% if u.phone %}
-                <div class="text-xs text-base-content/60 font-mono">{{ u.phone }}</div>
+                <div class="text-xs text-base-content/55 font-mono mt-0.5">{{ u.phone }}</div>
               {% endif %}
             </td>
             <td>
-              <div class="flex flex-wrap gap-1">
+              <div class="flex flex-wrap gap-1.5">
                 {% if u.is_superuser %}
-                  <span class="badge badge-primary badge-xs">超管</span>
+                  <span class="badge badge-primary badge-soft badge-sm font-medium">超管</span>
                 {% endif %}
                 {% for r in u.rbac_roles.all %}
-                  <span class="badge badge-outline badge-xs {% if not r.is_active %}opacity-50{% endif %}">{{ r.name }}</span>
+                  <span class="badge badge-outline badge-sm {% if not r.is_active %}opacity-50{% endif %}">{{ r.name }}</span>
                 {% empty %}
-                  {% if not u.is_superuser %}<span class="text-xs text-base-content/40">无角色</span>{% endif %}
+                  {% if not u.is_superuser %}<span class="text-xs text-base-content/45">无角色</span>{% endif %}
                 {% endfor %}
               </div>
             </td>
@@ -83,15 +83,15 @@
                 {% ui_badge "停用" "ghost" %}
               {% endif %}
             </td>
-            <td class="text-xs text-base-content/70 font-mono">
+            <td class="text-xs text-base-content/65 font-mono tabular-nums whitespace-nowrap">
               {{ u.last_login|date:"Y-m-d H:i"|default:"-" }}
             </td>
-            <td class="text-right">
+            <td class="text-right whitespace-nowrap">
               {% if perms.accounts.change_user %}
-                <div class="inline-flex gap-1">
+                <div class="inline-flex items-center gap-1">
                   <button
                     type="button"
-                    class="btn btn-ghost btn-xs"
+                    class="btn btn-ghost btn-sm font-normal text-primary hover:bg-primary/10"
                     hx-get="{% url 'rbac:user_edit' u.pk %}"
                     hx-target="#global-modal-body"
                     hx-swap="innerHTML"
@@ -100,7 +100,7 @@
                   </button>
                   <button
                     type="button"
-                    class="btn btn-ghost btn-xs"
+                    class="btn btn-ghost btn-sm font-normal text-base-content/75"
                     hx-get="{% url 'rbac:user_reset_password' u.pk %}"
                     hx-target="#global-modal-body"
                     hx-swap="innerHTML"
@@ -109,7 +109,7 @@
                   </button>
                   <button
                     type="button"
-                    class="btn btn-ghost btn-xs {% if u.is_active %}text-warning{% else %}text-success{% endif %}"
+                    class="btn btn-ghost btn-sm font-normal {% if u.is_active %}text-warning{% else %}text-success{% endif %}"
                     hx-post="{% url 'rbac:user_toggle_active' u.pk %}"
                     hx-swap="none"
                   >

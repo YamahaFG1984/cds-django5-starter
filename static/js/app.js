@@ -7,14 +7,14 @@
 (() => {
   'use strict';
 
-  const THEME_STORAGE_KEY = 'cds-ui-theme';
+  const THEME_STORAGE_KEY = 'cds-ui-theme-v2';
   const SIDEBAR_STORAGE_KEY = 'cds-ui-sidebar-collapsed';
 
   window.adminShell = function adminShell() {
     return {
       mobileOpen: false,
       collapsed: false,
-      theme: 'light',
+      theme: 'cds-light',
 
       init() {
         try {
@@ -22,12 +22,12 @@
           if (savedTheme) {
             this.theme = savedTheme;
           } else {
-            this.theme = document.documentElement.getAttribute('data-theme') || 'light';
+            this.theme = document.documentElement.getAttribute('data-theme') || 'cds-light';
           }
           document.documentElement.setAttribute('data-theme', this.theme);
           this.collapsed = localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1';
         } catch {
-          this.theme = 'light';
+          this.theme = 'cds-light';
         }
       },
 

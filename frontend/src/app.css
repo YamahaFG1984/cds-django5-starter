@@ -1,10 +1,131 @@
 @import "tailwindcss";
 @plugin "daisyui" {
-  themes: light --default, dark --prefersdark, corporate, cupcake, dim;
+  themes: cds-light --default, cds-dark --prefersdark, corporate, dim, light, dark;
+}
+
+/* Custom Enterprise Light Theme: Slate surfaces + refined Cobalt Blue primary */
+@plugin "daisyui/theme" {
+  name: "cds-light";
+  default: true;
+  prefersdark: false;
+  color-scheme: "light";
+  --color-base-100: #ffffff;
+  --color-base-200: #f4f6f9;
+  --color-base-300: #e2e8f0;
+  --color-base-content: #0f172a;
+  --color-primary: #2563eb;
+  --color-primary-content: #ffffff;
+  --color-secondary: #475569;
+  --color-secondary-content: #ffffff;
+  --color-accent: #0d9488;
+  --color-accent-content: #ffffff;
+  --color-neutral: #1e293b;
+  --color-neutral-content: #f8fafc;
+  --color-info: #0284c7;
+  --color-info-content: #ffffff;
+  --color-success: #059669;
+  --color-success-content: #ffffff;
+  --color-warning: #d97706;
+  --color-warning-content: #ffffff;
+  --color-error: #dc2626;
+  --color-error-content: #ffffff;
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* Custom Enterprise Dark Theme: Deep Slate + bright Cobalt Blue */
+@plugin "daisyui/theme" {
+  name: "cds-dark";
+  default: false;
+  prefersdark: true;
+  color-scheme: "dark";
+  --color-base-100: #111827;
+  --color-base-200: #0b1120;
+  --color-base-300: #1f2937;
+  --color-base-content: #e5e7eb;
+  --color-primary: #3b82f6;
+  --color-primary-content: #ffffff;
+  --color-secondary: #94a3b8;
+  --color-secondary-content: #0f172a;
+  --color-accent: #14b8a6;
+  --color-accent-content: #042f2e;
+  --color-neutral: #1e293b;
+  --color-neutral-content: #f1f5f9;
+  --color-info: #38bdf8;
+  --color-info-content: #082f49;
+  --color-success: #10b981;
+  --color-success-content: #022c22;
+  --color-warning: #f59e0b;
+  --color-warning-content: #451a03;
+  --color-error: #f87171;
+  --color-error-content: #450a0a;
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
 }
 
 @source "../../templates";
 @source "../../apps";
+
+@layer base {
+  html {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+      "Microsoft YaHei", "Inter", "Segoe UI", system-ui, sans-serif;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-size: 0.875rem; /* 14px crisp CJK enterprise baseline */
+    line-height: 1.6;
+  }
+
+  h1, h2, h3, h4 {
+    letter-spacing: -0.015em;
+  }
+}
+
+/* Refined sidebar active item: soft primary tint instead of harsh solid block */
+aside .menu li > a.menu-active,
+aside .menu li > a.active {
+  background-color: color-mix(in oklab, var(--color-primary) 11%, transparent);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+/* Refined enterprise DataTable header & cell spacing */
+.table thead th {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: color-mix(in oklab, var(--color-base-content) 65%, transparent);
+  background-color: color-mix(in oklab, var(--color-base-200) 70%, transparent);
+  border-bottom: 1px solid var(--color-base-300);
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+.table tbody td {
+  font-size: 0.875rem;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+  vertical-align: middle;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
 
 /* Prevent Alpine x-cloak elements from flashing before hydration */
 [x-cloak] {

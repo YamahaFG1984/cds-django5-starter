@@ -1,30 +1,30 @@
 {% load ui_components ui_icons %}
-<div class="card bg-base-100 border border-base-300 shadow-sm overflow-hidden">
-  <div class="px-4 py-2.5 border-b border-base-200 flex items-center justify-between text-xs text-base-content/70">
-    <span>共 <strong class="font-mono text-base-content">{{ page_obj.paginator.count }}</strong> 条审计日志（只读）</span>
+<div class="bg-base-100 rounded-xl border border-base-300/80 shadow-xs overflow-hidden">
+  <div class="px-5 py-3 border-b border-base-200 flex items-center justify-between text-sm text-base-content/70">
+    <span class="tabular-nums">共 <strong class="font-semibold text-base-content">{{ page_obj.paginator.count }}</strong> 条审计日志（只读）</span>
     {% if can_export_csv %}
-      <a href="{% export_csv_url request %}" class="btn btn-ghost btn-xs gap-1">
-        {% ui_icon "download" "w-3.5 h-3.5" %}
-        导出当前列表 (CSV)
+      <a href="{% export_csv_url request %}" class="btn btn-ghost btn-sm gap-1.5 font-normal text-base-content/75">
+        {% ui_icon "download" "w-4 h-4" %}
+        <span>导出当前列表 (CSV)</span>
       </a>
     {% endif %}
   </div>
   <div class="overflow-x-auto">
-    <table class="table table-sm">
+    <table class="table">
       <thead>
         <tr>
           <th>
-            <a href="{% sort_url request 'created_at' active_sort %}" hx-get="{% sort_url request 'created_at' active_sort %}" hx-target="#audit-table-container" hx-push-url="true" class="inline-flex items-center gap-1 hover:text-primary">
+            <a href="{% sort_url request 'created_at' active_sort %}" hx-get="{% sort_url request 'created_at' active_sort %}" hx-target="#audit-table-container" hx-push-url="true" class="inline-flex items-center gap-1 hover:text-primary transition-colors">
               操作时间 <span class="text-xs opacity-60">{% sort_indicator active_sort 'created_at' %}</span>
             </a>
           </th>
           <th>
-            <a href="{% sort_url request 'actor_username' active_sort %}" hx-get="{% sort_url request 'actor_username' active_sort %}" hx-target="#audit-table-container" hx-push-url="true" class="inline-flex items-center gap-1 hover:text-primary">
+            <a href="{% sort_url request 'actor_username' active_sort %}" hx-get="{% sort_url request 'actor_username' active_sort %}" hx-target="#audit-table-container" hx-push-url="true" class="inline-flex items-center gap-1 hover:text-primary transition-colors">
               操作人 <span class="text-xs opacity-60">{% sort_indicator active_sort 'actor_username' %}</span>
             </a>
           </th>
           <th>
-            <a href="{% sort_url request 'action' active_sort %}" hx-get="{% sort_url request 'action' active_sort %}" hx-target="#audit-table-container" hx-push-url="true" class="inline-flex items-center gap-1 hover:text-primary">
+            <a href="{% sort_url request 'action' active_sort %}" hx-get="{% sort_url request 'action' active_sort %}" hx-target="#audit-table-container" hx-push-url="true" class="inline-flex items-center gap-1 hover:text-primary transition-colors">
               动作 <span class="text-xs opacity-60">{% sort_indicator active_sort 'action' %}</span>
             </a>
           </th>
@@ -35,22 +35,22 @@
       </thead>
       <tbody>
         {% for log in logs %}
-          <tr class="hover">
-            <td class="font-mono text-xs whitespace-nowrap">{{ log.created_at|date:"Y-m-d H:i:s" }}</td>
-            <td class="font-mono text-sm">{{ log.actor_username|default:"system" }}</td>
-            <td><span class="badge badge-outline badge-xs font-mono">{{ log.action }}</span></td>
+          <tr class="hover:bg-base-200/50 transition-colors">
+            <td class="font-mono text-xs tabular-nums whitespace-nowrap text-base-content/75">{{ log.created_at|date:"Y-m-d H:i:s" }}</td>
+            <td class="font-mono text-sm font-medium">{{ log.actor_username|default:"system" }}</td>
+            <td><span class="badge badge-outline badge-sm font-mono">{{ log.action }}</span></td>
             <td>
-              <div class="text-sm truncate max-w-xs">{{ log.target_repr|default:"-" }}</div>
-              <div class="text-xs text-base-content/50 font-mono">{{ log.target_model }}{% if log.target_id %}#{{ log.target_id }}{% endif %}</div>
+              <div class="text-sm text-base-content truncate max-w-xs">{{ log.target_repr|default:"-" }}</div>
+              <div class="text-xs text-base-content/50 font-mono mt-0.5">{{ log.target_model }}{% if log.target_id %}#{{ log.target_id }}{% endif %}</div>
             </td>
-            <td class="font-mono text-xs text-base-content/70">
+            <td class="font-mono text-xs text-base-content/65">
               <div>{{ log.ip_address|default:"-" }}</div>
-              {% if log.request_id %}<div class="opacity-60">{{ log.request_id|slice:":12" }}</div>{% endif %}
+              {% if log.request_id %}<div class="opacity-65 mt-0.5">{{ log.request_id|slice:":12" }}</div>{% endif %}
             </td>
-            <td class="text-right">
+            <td class="text-right whitespace-nowrap">
               <button
                 type="button"
-                class="btn btn-ghost btn-xs"
+                class="btn btn-ghost btn-sm font-normal text-primary hover:bg-primary/10"
                 hx-get="{% url 'audit:log_detail' log.pk %}"
                 hx-target="#global-modal-body"
                 hx-swap="innerHTML"

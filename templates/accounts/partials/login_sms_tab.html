@@ -20,34 +20,35 @@
   {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
 
   {% if sms_form.non_field_errors %}
-    <div class="alert alert-error text-sm py-2.5">
+    <div class="alert alert-error alert-soft text-sm py-3">
       <span>{{ sms_form.non_field_errors|join:" " }}</span>
     </div>
   {% endif %}
 
-  <label class="form-control w-full">
-    <div class="label"><span class="label-text font-medium">{{ sms_form.phone.label }}</span></div>
+  <div class="flex flex-col gap-1.5">
+    <label class="text-sm font-medium text-base-content/90" for="id_sms_phone">{{ sms_form.phone.label }}</label>
     <input
+      id="id_sms_phone"
       type="text"
       name="phone"
       x-model="phone"
-      class="input input-bordered w-full"
+      class="input w-full text-sm"
       placeholder="请输入已绑定手机号"
       autocomplete="tel"
       required
     >
     {% if sms_form.phone.errors %}
-      <div class="label"><span class="label-text-alt text-error">{{ sms_form.phone.errors|join:" " }}</span></div>
+      <p class="text-xs text-error">{{ sms_form.phone.errors|join:" " }}</p>
     {% endif %}
-  </label>
+  </div>
 
-  <label class="form-control w-full">
-    <div class="label"><span class="label-text font-medium">{{ sms_form.otp_code.label }}</span></div>
+  <div class="flex flex-col gap-1.5">
+    <label class="text-sm font-medium text-base-content/90" for="{{ sms_form.otp_code.id_for_label }}">{{ sms_form.otp_code.label }}</label>
     <div class="join w-full">
       {{ sms_form.otp_code }}
       <button
         type="button"
-        class="btn btn-outline join-item shrink-0"
+        class="btn btn-outline border-base-300 join-item shrink-0 font-normal"
         :disabled="countdown > 0 || !phone.trim()"
         hx-post="{% url 'accounts:send_sms_code' %}"
         hx-include="[name='phone']"
@@ -58,9 +59,9 @@
       </button>
     </div>
     {% if sms_form.otp_code.errors %}
-      <div class="label"><span class="label-text-alt text-error">{{ sms_form.otp_code.errors|join:" " }}</span></div>
+      <p class="text-xs text-error">{{ sms_form.otp_code.errors|join:" " }}</p>
     {% endif %}
-  </label>
+  </div>
 
-  <button type="submit" class="btn btn-primary w-full">验证码登录</button>
+  <button type="submit" class="btn btn-primary w-full text-sm font-medium">验证码登录</button>
 </form>

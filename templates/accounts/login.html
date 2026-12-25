@@ -1,92 +1,90 @@
 {% extends "layouts/base.html" %}
 
-{% block title %}登录 · CDS Django 5 Starter{% endblock %}
+{% block title %}登录 · {{ site_brand.name }}{% endblock %}
 
 {% block body %}
-<main class="min-h-screen grid place-items-center p-4 bg-base-200">
+<main class="min-h-screen grid place-items-center p-5 bg-base-200">
   <div
-    class="card bg-base-100 border border-base-300 shadow-md w-full max-w-md"
+    class="bg-base-100 rounded-2xl border border-base-300/80 shadow-md w-full max-w-[420px] p-7 space-y-6"
     x-data="{ tab: '{{ active_tab|default:'password' }}' }"
   >
-    <div class="card-body gap-4">
-      <div class="flex items-center gap-3">
-        <span class="w-10 h-10 rounded-xl bg-primary text-primary-content grid place-items-center font-mono font-bold">D5</span>
-        <div>
-          <h1 class="text-xl font-bold leading-tight">CDS 管理控制台</h1>
-          <p class="text-xs text-base-content/60">Django 5.2 LTS · 安全认证中心</p>
+    <div class="flex items-center gap-3.5">
+      {% include "components/brand_logo.html" with size_class="w-11 h-11 rounded-xl text-base" %}
+      <div class="min-w-0">
+        <h1 class="text-xl font-semibold text-base-content leading-snug truncate">{{ site_brand.title }}</h1>
+        <p class="text-xs text-base-content/55 mt-0.5 truncate">{{ site_brand.subtitle }}</p>
+      </div>
+    </div>
+
+    {% if sms_login_enabled %}
+      <div role="tablist" class="tabs tabs-box grid grid-cols-2 p-1 bg-base-200/80">
+        <button
+          type="button"
+          role="tab"
+          class="tab text-sm"
+          :class="tab === 'password' ? 'tab-active font-semibold' : ''"
+          @click="tab = 'password'"
+        >
+          账号密码登录
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="tab text-sm"
+          :class="tab === 'sms' ? 'tab-active font-semibold' : ''"
+          @click="tab = 'sms'"
+        >
+          手机验证码登录
+        </button>
+      </div>
+    {% endif %}
+
+    {# Tab 1: Password login (username / email / verified phone) #}
+    <form
+      method="post"
+      action="{% url 'accounts:login' %}"
+      class="space-y-4"
+      x-show="tab === 'password'"
+    >
+      {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-error alert-soft text-sm py-3">
+          <span>{{ form.non_field_errors|join:" " }}</span>
         </div>
+      {% endif %}
+
+      <div class="flex flex-col gap-1.5">
+        <label class="text-sm font-medium text-base-content/90" for="{{ form.identifier.id_for_label }}">{{ form.identifier.label }}</label>
+        {{ form.identifier }}
+        {% if form.identifier.errors %}
+          <p class="text-xs text-error">{{ form.identifier.errors|join:" " }}</p>
+        {% endif %}
       </div>
 
-      {% if sms_login_enabled %}
-        <div role="tablist" class="tabs tabs-boxed grid grid-cols-2">
-          <button
-            type="button"
-            role="tab"
-            class="tab"
-            :class="tab === 'password' ? 'tab-active font-semibold' : ''"
-            @click="tab = 'password'"
-          >
-            账号密码登录
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="tab"
-            :class="tab === 'sms' ? 'tab-active font-semibold' : ''"
-            @click="tab = 'sms'"
-          >
-            手机验证码登录
-          </button>
-        </div>
-      {% endif %}
-
-      {# Tab 1: Password login (username / email / verified phone) #}
-      <form
-        method="post"
-        action="{% url 'accounts:login' %}"
-        class="space-y-4"
-        x-show="tab === 'password'"
-      >
-        {% csrf_token %}
-        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-
-        {% if form.non_field_errors %}
-          <div class="alert alert-error text-sm py-2.5">
-            <span>{{ form.non_field_errors|join:" " }}</span>
-          </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-sm font-medium text-base-content/90" for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+        {{ form.password }}
+        {% if form.password.errors %}
+          <p class="text-xs text-error">{{ form.password.errors|join:" " }}</p>
         {% endif %}
+      </div>
 
-        <label class="form-control w-full">
-          <div class="label"><span class="label-text font-medium">{{ form.identifier.label }}</span></div>
-          {{ form.identifier }}
-          {% if form.identifier.errors %}
-            <div class="label"><span class="label-text-alt text-error">{{ form.identifier.errors|join:" " }}</span></div>
-          {% endif %}
+      <div class="flex items-center justify-between pt-0.5">
+        <label class="flex items-center gap-2 cursor-pointer select-none">
+          {{ form.remember_me }}
+          <span class="text-sm text-base-content/80">{{ form.remember_me.label }}</span>
         </label>
+      </div>
 
-        <label class="form-control w-full">
-          <div class="label"><span class="label-text font-medium">{{ form.password.label }}</span></div>
-          {{ form.password }}
-          {% if form.password.errors %}
-            <div class="label"><span class="label-text-alt text-error">{{ form.password.errors|join:" " }}</span></div>
-          {% endif %}
-        </label>
+      <button type="submit" class="btn btn-primary w-full text-sm font-medium">立即登录</button>
+    </form>
 
-        <div class="flex items-center justify-between">
-          <label class="label cursor-pointer gap-2 p-0">
-            {{ form.remember_me }}
-            <span class="label-text text-sm">{{ form.remember_me.label }}</span>
-          </label>
-        </div>
-
-        <button type="submit" class="btn btn-primary w-full">立即登录</button>
-      </form>
-
-      {# Tab 2: Extensible Phone SMS OTP Login Seam #}
-      {% if sms_login_enabled %}
-        {% include "accounts/partials/login_sms_tab.html" %}
-      {% endif %}
-    </div>
+    {# Tab 2: Extensible Phone SMS OTP Login Seam #}
+    {% if sms_login_enabled %}
+      {% include "accounts/partials/login_sms_tab.html" %}
+    {% endif %}
   </div>
 </main>
 {% endblock %}

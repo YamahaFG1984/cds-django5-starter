@@ -1,20 +1,20 @@
 {% load ui_components ui_icons %}
-<div class="card bg-base-100 border border-base-300 shadow-sm overflow-hidden">
-  <div class="px-4 py-2.5 border-b border-base-200 flex items-center justify-between text-xs text-base-content/70">
-    <span>共 <strong class="font-mono text-base-content">{{ page_obj.paginator.count }}</strong> 项系统配置</span>
+<div class="bg-base-100 rounded-xl border border-base-300/80 shadow-xs overflow-hidden">
+  <div class="px-5 py-3 border-b border-base-200 flex items-center justify-between text-sm text-base-content/70">
+    <span class="tabular-nums">共 <strong class="font-semibold text-base-content">{{ page_obj.paginator.count }}</strong> 项系统配置</span>
     {% if can_export_csv %}
-      <a href="{% export_csv_url request %}" class="btn btn-ghost btn-xs gap-1">
-        {% ui_icon "download" "w-3.5 h-3.5" %}
-        导出当前列表 (CSV · 敏感项已脱敏)
+      <a href="{% export_csv_url request %}" class="btn btn-ghost btn-sm gap-1.5 font-normal text-base-content/75">
+        {% ui_icon "download" "w-4 h-4" %}
+        <span>导出当前列表 (CSV · 敏感项已脱敏)</span>
       </a>
     {% endif %}
   </div>
   <div class="overflow-x-auto">
-    <table class="table table-sm">
+    <table class="table">
       <thead>
         <tr>
           <th>
-            <a href="{% sort_url request 'key' active_sort %}" hx-get="{% sort_url request 'key' active_sort %}" hx-target="#setting-table-container" hx-push-url="true" class="inline-flex items-center gap-1 hover:text-primary">
+            <a href="{% sort_url request 'key' active_sort %}" hx-get="{% sort_url request 'key' active_sort %}" hx-target="#setting-table-container" hx-push-url="true" class="inline-flex items-center gap-1 hover:text-primary transition-colors">
               配置键 <span class="text-xs opacity-60">{% sort_indicator active_sort 'key' %}</span>
             </a>
           </th>
@@ -26,21 +26,21 @@
       </thead>
       <tbody>
         {% for s in settings_list %}
-          <tr class="hover">
-            <td class="font-mono text-sm font-medium">
+          <tr class="hover:bg-base-200/50 transition-colors">
+            <td class="font-mono text-sm font-medium text-base-content">
               {{ s.key }}
-              {% if s.is_secret %}<span class="badge badge-warning badge-xs ml-1">敏感</span>{% endif %}
+              {% if s.is_secret %}<span class="badge badge-warning badge-soft badge-xs ml-1.5">敏感</span>{% endif %}
             </td>
-            <td><span class="badge badge-outline badge-xs font-mono">{{ s.value_type }}</span></td>
-            <td class="font-mono text-xs max-w-xs truncate">{{ s.masked_value|default:"-" }}</td>
-            <td class="text-sm text-base-content/75">{{ s.description|default:"-" }}</td>
-            <td class="text-right">
-              <div class="inline-flex gap-1">
+            <td><span class="badge badge-outline badge-sm font-mono">{{ s.value_type }}</span></td>
+            <td class="font-mono text-sm max-w-xs truncate text-base-content/85">{{ s.masked_value|default:"-" }}</td>
+            <td class="text-sm text-base-content/70">{{ s.description|default:"-" }}</td>
+            <td class="text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
                 {% if perms.sysconfig.change_systemsetting %}
-                  <button type="button" class="btn btn-ghost btn-xs" hx-get="{% url 'sysconfig:setting_edit' s.pk %}" hx-target="#global-modal-body" hx-swap="innerHTML">编辑</button>
+                  <button type="button" class="btn btn-ghost btn-sm font-normal text-primary hover:bg-primary/10" hx-get="{% url 'sysconfig:setting_edit' s.pk %}" hx-target="#global-modal-body" hx-swap="innerHTML">编辑</button>
                 {% endif %}
                 {% if perms.sysconfig.delete_systemsetting %}
-                  <button type="button" class="btn btn-ghost btn-xs text-error" hx-post="{% url 'sysconfig:setting_delete' s.pk %}" hx-confirm="确认删除系统配置「{{ s.key }}」？" hx-swap="none">删除</button>
+                  <button type="button" class="btn btn-ghost btn-sm font-normal text-error hover:bg-error/10" hx-post="{% url 'sysconfig:setting_delete' s.pk %}" hx-confirm="确认删除系统配置「{{ s.key }}」？" hx-swap="none">删除</button>
                 {% endif %}
               </div>
             </td>

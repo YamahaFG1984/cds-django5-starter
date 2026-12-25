@@ -1,22 +1,20 @@
-<div class="card bg-base-100 border border-base-300 shadow-sm h-full">
-  <div class="card-body p-5">
-    <div class="flex items-center justify-between">
-      <h2 class="card-title text-base">账号与角色概览</h2>
-      <a href="{% url 'rbac:user_list' %}" class="link link-primary text-xs">管理用户 →</a>
+<div class="bg-base-100 rounded-xl border border-base-300/80 shadow-xs p-6 h-full flex flex-col justify-between">
+  <div class="flex items-center justify-between">
+    <h2 class="text-base font-semibold text-base-content">账号与角色概览</h2>
+    <a href="{% url 'rbac:user_list' %}" class="link link-hover text-sm text-primary font-medium">管理用户 →</a>
+  </div>
+  <div class="grid grid-cols-3 gap-3.5 mt-4">
+    <div class="p-4 rounded-xl bg-base-200/70 border border-base-300/50">
+      <div class="text-xs font-medium text-base-content/60">总用户</div>
+      <div class="text-3xl font-semibold font-mono tabular-nums text-primary mt-1.5">{{ total_users }}</div>
     </div>
-    <div class="grid grid-cols-3 gap-3 mt-2">
-      <div class="p-3 rounded-lg bg-base-200">
-        <div class="text-xs text-base-content/60">总用户</div>
-        <div class="text-2xl font-bold font-mono text-primary mt-0.5">{{ total_users }}</div>
-      </div>
-      <div class="p-3 rounded-lg bg-base-200">
-        <div class="text-xs text-base-content/60">启用账号</div>
-        <div class="text-2xl font-bold font-mono text-success mt-0.5">{{ active_users }}</div>
-      </div>
-      <div class="p-3 rounded-lg bg-base-200">
-        <div class="text-xs text-base-content/60">启用角色</div>
-        <div class="text-2xl font-bold font-mono text-secondary mt-0.5">{{ total_roles }}</div>
-      </div>
+    <div class="p-4 rounded-xl bg-base-200/70 border border-base-300/50">
+      <div class="text-xs font-medium text-base-content/60">启用账号</div>
+      <div class="text-3xl font-semibold font-mono tabular-nums text-success mt-1.5">{{ active_users }}</div>
+    </div>
+    <div class="p-4 rounded-xl bg-base-200/70 border border-base-300/50">
+      <div class="text-xs font-medium text-base-content/60">启用角色</div>
+      <div class="text-3xl font-semibold font-mono tabular-nums text-base-content mt-1.5">{{ total_roles }}</div>
     </div>
   </div>
 </div>

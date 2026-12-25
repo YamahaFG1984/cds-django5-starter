@@ -1,14 +1,14 @@
 {% load static %}
 <!doctype html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN" data-theme="cds-light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}CDS Django 5 Starter{% endblock %}</title>
+  <title>{% block title %}{{ site_brand.name|default:"CDS Starter" }}{% endblock %}</title>
   <script>
     (function () {
       try {
-        var t = localStorage.getItem('cds-ui-theme');
+        var t = localStorage.getItem('cds-ui-theme-v2');
         if (t) document.documentElement.setAttribute('data-theme', t);
       } catch (e) {}
     })();
