@@ -116,11 +116,13 @@ docker compose -f compose.yml -f compose.prod.yml exec web python manage.py crea
 </div>
 
 <div class="box tip">
-  <div class="t">&#9989; 为什么在构建期执行 <code>collectstatic --noinput</code>？</div>
+  <div class="t">&#9989; 为什么在构建期执行 <code>collectstatic --noinput</code> 并配合 <code>CacheControlMiddleware</code>？</div>
   <p>
-    生产配置启用了 WhiteNoise 的 <code>CompressedManifestStaticFilesStorage</code>，它会将 <code>static/css/app.css</code> 哈希化为类似
-    <code>/static/css/app.404241bf1146.css</code> 并预生成 gzip/brotli 压缩包。
-    在构建期（以 <code>appuser</code> 身份）执行 <code>collectstatic</code>，既避免容器启动时写本地磁盘竞争，又确保容器可以无状态多副本水平扩容。
+    生产配置启用了 WhiteNoise 的 <code>CompressedManifestStaticFilesStorage</code>，会将 <code>static/css/app.css</code> 按内容哈希化为类似
+    <code>/static/css/app.404241bf1146.css</code> 并下发永久不可变缓存头（<code>immutable</code>），避免多副本启动写盘竞争。
+    同时 <code>apps.core.middleware.CacheControlMiddleware</code> 为动态 HTML 响应自动补齐 <code>Cache-Control: private, no-cache, must-revalidate</code>
+    （本地 <code>DEBUG=True</code> 时对 <code>/static/</code> 强制 <code>no-store</code>），彻底杜绝版本迭代后的客户端 CSS 脏缓存。
+    若前置 Nginx 反向代理，建议仅对 <code>/static/</code> 开启长期缓存，对动态 HTML 路径透传后端 <code>Cache-Control</code> 头。
   </p>
 </div>
 

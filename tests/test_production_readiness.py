@@ -113,3 +113,46 @@ def test_dockerfile_and_ci_security_invariants():
     assert "redis:7-alpine" in ci_text
     assert "manage.py check --deploy" in ci_text
     assert "scripts/check_docs.py" in ci_text
+
+
+def test_cache_control_middleware_prevents_stale_html_and_dev_static(client, settings):
+    from django.http import HttpResponse
+    from django.test import RequestFactory
+
+    from apps.core.middleware import CacheControlMiddleware
+
+    # 1. Dynamic HTML responses receive private, no-cache, must-revalidate by default
+    login_resp = client.get("/accounts/login/")
+    assert login_resp.status_code == 200
+    assert login_resp["Cache-Control"] == "private, no-cache, must-revalidate"
+
+    # 2. Non-HTML responses are left untouched (e.g. JSON API or /healthz's own @never_cache)
+    rf = RequestFactory()
+    json_mw = CacheControlMiddleware(
+        lambda _req: HttpResponse('{"ok": true}', content_type="application/json")
+    )
+    json_resp = json_mw(rf.get("/api/ping"))
+    assert "Cache-Control" not in json_resp
+
+    # 3. Explicit Cache-Control on HTML responses is respected
+    mw = CacheControlMiddleware(
+        lambda _req: HttpResponse("<p>ok</p>", headers={"Cache-Control": "public, max-age=60"})
+    )
+    custom_resp = mw(rf.get("/custom/"))
+    assert custom_resp["Cache-Control"] == "public, max-age=60"
+
+    # 4. In DEBUG mode, /static/ gets no-store; in prod, immutable header stays intact
+    static_mw = CacheControlMiddleware(
+        lambda _req: HttpResponse(
+            "body{}",
+            content_type="text/css",
+            headers={"Cache-Control": "max-age=315360000, public, immutable"},
+        )
+    )
+    settings.DEBUG = True
+    dev_css = static_mw(rf.get("/static/css/app.css"))
+    assert dev_css["Cache-Control"] == "no-store"
+
+    settings.DEBUG = False
+    prod_css = static_mw(rf.get("/static/css/app.404241bf1146.css"))
+    assert prod_css["Cache-Control"] == "max-age=315360000, public, immutable"

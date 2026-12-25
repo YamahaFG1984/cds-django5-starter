@@ -8,9 +8,10 @@ SECRET_KEY = env("DJANGO_SECRET_KEY", default="django-insecure-local-dev-only-ke
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1", "0.0.0.0"])
 
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+WHITENOISE_MAX_AGE = 0
 
 if DEBUG:
-    INSTALLED_APPS = [*INSTALLED_APPS, "debug_toolbar"]
+    INSTALLED_APPS = ["whitenoise.runserver_nostatic", *INSTALLED_APPS, "debug_toolbar"]
     MIDDLEWARE = [
         "debug_toolbar.middleware.DebugToolbarMiddleware",
         *MIDDLEWARE,
