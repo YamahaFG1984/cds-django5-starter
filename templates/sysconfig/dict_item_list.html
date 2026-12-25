@@ -1,5 +1,5 @@
 {% extends "layouts/admin.html" %}
-{% load ui_icons %}
+{% load static ui_icons %}
 
 {% block title %}字典项 · {{ dict_type.name }} — {{ site_brand.name }}{% endblock %}
 {% block breadcrumbs %}
@@ -16,7 +16,12 @@
         <span>{{ dict_type.name }}</span>
         <span class="badge badge-soft badge-primary font-mono text-xs">{{ dict_type.code }}</span>
       </h1>
-      <p class="text-sm text-base-content/60 mt-1">{{ dict_type.description|default:"管理该字典下的选项值、显示标签与徽章颜色。" }}</p>
+      <p class="text-sm text-base-content/60 mt-1">
+        {{ dict_type.description|default:"管理该字典下的选项值、显示标签与徽章颜色。" }}
+        {% if perms.sysconfig.change_dictitem %}
+          <span class="text-base-content/50">· 拖动左侧手柄可快速调整排序</span>
+        {% endif %}
+      </p>
     </div>
     <div class="flex gap-2">
       <a href="{% url 'sysconfig:dict_list' %}" class="btn btn-ghost">返回字典列表</a>
@@ -44,4 +49,10 @@
     {% include "sysconfig/partials/dict_item_table.html" %}
   </div>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+  {% if perms.sysconfig.change_dictitem %}
+    <script src="{% static 'vendor/sortable.min.js' %}"></script>
+  {% endif %}
 {% endblock %}

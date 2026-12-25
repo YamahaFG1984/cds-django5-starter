@@ -13,13 +13,15 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/sweetalert2.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}{% if dev_asset_version %}?v={{ dev_asset_version }}{% endif %}">
   {% block extra_head %}{% endblock %}
 </head>
 <body
   class="min-h-screen bg-base-200 text-base-content antialiased"
   hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
 >
+  <div id="htmx-progress-bar" aria-hidden="true"></div>
   {% block body %}{% endblock %}
 
   {# Global DaisyUI Toast Container driven by HX-Trigger "showToast" & Django messages #}
@@ -58,7 +60,8 @@
   {% include "components/confirm_dialog.html" %}
 
   <script src="{% static 'vendor/htmx.min.js' %}"></script>
-  <script src="{% static 'js/app.js' %}"></script>
+  <script src="{% static 'vendor/sweetalert2.min.js' %}"></script>
+  <script src="{% static 'js/app.js' %}{% if dev_asset_version %}?v={{ dev_asset_version }}{% endif %}"></script>
   <script src="{% static 'vendor/alpine.min.js' %}" defer></script>
   {% block extra_scripts %}{% endblock %}
 </body>

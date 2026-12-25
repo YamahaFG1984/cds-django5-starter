@@ -1,9 +1,12 @@
-{% load ui_components %}
+{% load ui_components ui_icons %}
 <div class="bg-base-100 rounded-xl border border-base-300/80 shadow-xs overflow-hidden">
   <div class="overflow-x-auto">
     <table class="table">
       <thead>
         <tr>
+          {% if perms.sysconfig.change_dictitem %}
+            <th class="w-10"></th>
+          {% endif %}
           <th>排序</th>
           <th>存储值</th>
           <th>预览徽章</th>
@@ -11,9 +14,20 @@
           <th class="text-right">操作</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody
+        {% if perms.sysconfig.change_dictitem %}
+          data-sortable-url="{% url 'sysconfig:dict_item_reorder' dict_type.pk %}"
+        {% endif %}
+      >
         {% for item in items %}
-          <tr class="hover:bg-base-200/50 transition-colors">
+          <tr class="hover:bg-base-200/50 transition-colors" data-item-id="{{ item.pk }}">
+            {% if perms.sysconfig.change_dictitem %}
+              <td class="w-10 text-base-content/40 hover:text-base-content">
+                <span class="drag-handle inline-flex items-center justify-center cursor-grab active:cursor-grabbing p-1 rounded hover:bg-base-200" title="拖动调整排序">
+                  {% ui_icon "grip-vertical" "w-4 h-4" %}
+                </span>
+              </td>
+            {% endif %}
             <td class="font-mono text-sm tabular-nums text-base-content/70">{{ item.sort_order }}</td>
             <td class="font-mono text-sm font-medium">{{ item.value }}</td>
             <td>{% ui_badge item.label item.badge_style %}</td>
@@ -30,7 +44,11 @@
             </td>
           </tr>
         {% empty %}
-          {% ui_empty "暂无字典项" "点击右上角新增字典项" 5 %}
+          {% if perms.sysconfig.change_dictitem %}
+            {% ui_empty "暂无字典项" "点击右上角新增字典项" 6 %}
+          {% else %}
+            {% ui_empty "暂无字典项" "点击右上角新增字典项" 5 %}
+          {% endif %}
         {% endfor %}
       </tbody>
     </table>

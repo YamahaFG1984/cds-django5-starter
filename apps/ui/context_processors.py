@@ -1,9 +1,12 @@
 """Template context processors supplying zero-invasion sidebar menus, branding, and shell state."""
 
+from pathlib import Path
+
 from django.apps import apps as django_apps
 from django.conf import settings
 from django.db import DatabaseError
 from django.http import HttpRequest
+from django.urls import NoReverseMatch, reverse
 from django.utils.functional import SimpleLazyObject
 
 from apps.core.context import get_request_context
@@ -68,16 +71,62 @@ def get_site_brand() -> dict[str, str]:
     return brand
 
 
+def _build_command_palette_items(
+    menu_groups: list,
+    user: object,
+) -> list[dict[str, str]]:
+    """Build permission-filtered menu entries for the Cmd/Ctrl+K command palette."""
+    items: list[dict[str, str]] = []
+    for group in menu_groups:
+        for item in group.items:
+            items.append(
+                {
+                    "label": str(item.label),
+                    "group": str(group.label),
+                    "url": str(item.url),
+                    "keywords": f"{group.label} {item.label} {item.key}".lower(),
+                }
+            )
+    if getattr(user, "is_authenticated", False):
+        for label, url_name, kw in (
+            ("个人中心", "accounts:profile", "profile account 个人 资料 头像"),
+            ("修改密码", "accounts:password_change", "password security 密码 安全"),
+        ):
+            try:
+                url = reverse(url_name)
+            except NoReverseMatch:
+                continue
+            items.append({"label": label, "group": "账号", "url": url, "keywords": kw})
+    return items
+
+
+def _get_dev_asset_version() -> str:
+    """Return mtime-based cache-buster token in DEBUG mode (prod uses WhiteNoise hashes)."""
+    if not settings.DEBUG:
+        return ""
+    base = Path(settings.BASE_DIR) / "static"
+    mtimes: list[int] = []
+    for rel in ("css/app.css", "js/app.js"):
+        asset = base / rel
+        if asset.exists():
+            mtimes.append(int(asset.stat().st_mtime))
+    return str(max(mtimes)) if mtimes else ""
+
+
 def admin_shell(request: HttpRequest) -> dict:
     """Inject permission-filtered sidebar menu groups, themes, branding, and request_id."""
     ctx = get_request_context()
     request_id = ctx.request_id if ctx else getattr(request, "request_id", "")
+    user = getattr(request, "user", None)
+    menu_groups = menu_registry.get_grouped_for_user(
+        user,
+        current_path=request.path,
+    )
     return {
-        "sidebar_menu_groups": menu_registry.get_grouped_for_user(
-            getattr(request, "user", None),
-            current_path=request.path,
-        ),
+        "sidebar_menu_groups": menu_groups,
+        "command_palette_items": _build_command_palette_items(menu_groups, user),
         "ui_themes": UI_THEMES,
         "site_brand": SimpleLazyObject(get_site_brand),
+        "dev_asset_version": _get_dev_asset_version(),
         "current_request_id": request_id,
     }

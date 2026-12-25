@@ -18,6 +18,7 @@ from apps.sysconfig.services import (
     delete_dict_item,
     delete_dict_type,
     delete_system_setting,
+    reorder_dict_items,
     update_dict_item,
     update_dict_type,
     update_system_setting,
@@ -240,6 +241,27 @@ class DictItemDeleteView(PermissionAccessMixin, View):
         response = HttpResponse(status=204)
         add_hx_trigger(response, "refreshTable", True)
         return toast_response(response, _("字典项已删除"), level="success")
+
+
+class DictItemReorderView(PermissionAccessMixin, View):
+    """Persist drag-and-drop row ordering from SortableJS via HTMX POST."""
+
+    permission_required = "sysconfig.change_dictitem"
+
+    def post(self, request: HttpRequest, type_pk: int) -> HttpResponse:
+        dict_type = get_object_or_404(DictType, pk=type_pk)
+        raw_ids = request.POST.getlist("item_ids")
+        ordered_ids: list[int] = []
+        for token in raw_ids:
+            try:
+                ordered_ids.append(int(token))
+            except (TypeError, ValueError):
+                continue
+
+        reorder_dict_items(actor=request.user, dict_type=dict_type, ordered_ids=ordered_ids)
+        response = HttpResponse(status=204)
+        add_hx_trigger(response, "refreshTable", True)
+        return toast_response(response, _("排序已保存"), level="success")
 
 
 class SystemSettingListView(PermissionAccessMixin, BaseListViewMixin, TemplateView):

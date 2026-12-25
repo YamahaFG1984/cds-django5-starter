@@ -89,10 +89,68 @@ def test_vendored_static_assets_exist_for_offline_deployment():
         "js/app.js",
         "vendor/htmx.min.js",
         "vendor/alpine.min.js",
+        "vendor/sweetalert2.min.js",
+        "vendor/sweetalert2.min.css",
+        "vendor/flatpickr.min.js",
+        "vendor/flatpickr.min.css",
+        "vendor/flatpickr-zh.js",
+        "vendor/sortable.min.js",
+        "vendor/tom-select.complete.min.js",
+        "vendor/tom-select.min.css",
     ):
         asset = static_dir / rel
         assert asset.exists(), f"Missing static asset: {asset}"
         assert asset.stat().st_size > 500, f"Static asset unexpectedly empty: {asset}"
+
+
+@pytest.mark.django_db
+def test_on_demand_js_libraries_and_global_ux_widgets(client):
+    from apps.sysconfig.tests.factories import DictTypeFactory
+
+    admin = UserFactory(is_superuser=True)
+    client.force_login(admin)
+
+    # 1. Home page loads global SweetAlert2, progress bar & Cmd+K palette, NOT page-specific libs
+    home_html = client.get(reverse("ui:home")).content.decode()
+    assert "htmx-progress-bar" in home_html
+    assert "cds-command-items" in home_html
+    assert "static/vendor/sweetalert2.min.js" in home_html
+    assert "static/vendor/flatpickr.min.js" not in home_html
+    assert "static/vendor/sortable.min.js" not in home_html
+    assert "static/vendor/tom-select.complete.min.js" not in home_html
+
+    # 2. Audit log page loads Flatpickr on-demand
+    audit_html = client.get(reverse("audit:log_list")).content.decode()
+    assert "static/vendor/flatpickr.min.js" in audit_html
+    assert "static/vendor/flatpickr-zh.js" in audit_html
+    assert "data-datepicker" in audit_html
+
+    # 3. Dict item page loads SortableJS on-demand
+    dt = DictTypeFactory()
+    dict_html = client.get(reverse("sysconfig:dict_item_list", args=[dt.pk])).content.decode()
+    assert "static/vendor/sortable.min.js" in dict_html
+    assert "data-sortable-url" in dict_html
+
+    # 4. RBAC user list loads Tom Select on-demand
+    users_html = client.get(reverse("rbac:user_list")).content.decode()
+    assert "static/vendor/tom-select.complete.min.js" in users_html
+    assert 'data-tom-select="single"' in users_html
+
+
+@pytest.mark.django_db
+def test_dev_asset_version_cache_buster_active_only_in_debug(client, settings):
+    user = UserFactory(is_superuser=True)
+    client.force_login(user)
+
+    settings.DEBUG = True
+    dev_html = client.get(reverse("ui:home")).content.decode()
+    assert "static/css/app.css?v=" in dev_html
+    assert "static/js/app.js?v=" in dev_html
+
+    settings.DEBUG = False
+    prod_html = client.get(reverse("ui:home")).content.decode()
+    assert "static/css/app.css?v=" not in prod_html
+    assert "static/js/app.js?v=" not in prod_html
 
 
 @pytest.mark.django_db

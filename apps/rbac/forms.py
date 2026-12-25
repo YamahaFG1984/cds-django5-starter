@@ -49,7 +49,13 @@ class ManagedUserCreateForm(forms.Form):
         label=_("分配角色"),
         queryset=Role.objects.filter(is_active=True).order_by("code"),
         required=False,
-        widget=forms.CheckboxSelectMultiple(),
+        widget=forms.SelectMultiple(
+            attrs={
+                "class": "w-full",
+                "data-tom-select": "multi",
+                "placeholder": _("搜索并选择角色..."),
+            }
+        ),
     )
 
     def clean_username(self) -> str:
@@ -108,7 +114,13 @@ class ManagedUserUpdateForm(forms.Form):
         label=_("分配角色"),
         queryset=Role.objects.all().order_by("-is_active", "code"),
         required=False,
-        widget=forms.CheckboxSelectMultiple(),
+        widget=forms.SelectMultiple(
+            attrs={
+                "class": "w-full",
+                "data-tom-select": "multi",
+                "placeholder": _("搜索并选择角色..."),
+            }
+        ),
     )
 
     def __init__(self, *args, target_user: User, **kwargs) -> None:

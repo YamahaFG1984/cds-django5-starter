@@ -7,6 +7,7 @@ from apps.sysconfig.views import (
     DictItemDeleteView,
     DictItemEditView,
     DictItemListView,
+    DictItemReorderView,
     DictTypeCreateView,
     DictTypeDeleteView,
     DictTypeEditView,
@@ -27,6 +28,11 @@ urlpatterns = [
     path("dicts/<int:type_pk>/items/", DictItemListView.as_view(), name="dict_item_list"),
     path(
         "dicts/<int:type_pk>/items/create/", DictItemCreateView.as_view(), name="dict_item_create"
+    ),
+    path(
+        "dicts/<int:type_pk>/items/reorder/",
+        DictItemReorderView.as_view(),
+        name="dict_item_reorder",
     ),
     path("dicts/items/<int:pk>/edit/", DictItemEditView.as_view(), name="dict_item_edit"),
     path("dicts/items/<int:pk>/delete/", DictItemDeleteView.as_view(), name="dict_item_delete"),

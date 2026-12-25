@@ -258,3 +258,51 @@ def test_sysconfig_htmx_crud_permissions_and_n_plus_one_guard(
         )
     assert r_del.status_code == 204
     assert get_setting("good.int", default="gone") == "gone"
+
+
+@pytest.mark.django_db
+def test_dict_item_drag_reorder_updates_sort_order_cache_and_audit(
+    client, django_capture_on_commit_callbacks
+):
+    from apps.audit.models import AuditLog
+
+    dt = DictTypeFactory(code="drag_order")
+    other_dt = DictTypeFactory(code="other_drag")
+    i1 = DictItemFactory(dict_type=dt, value="first", label="第一", sort_order=10)
+    i2 = DictItemFactory(dict_type=dt, value="second", label="第二", sort_order=20)
+    i3 = DictItemFactory(dict_type=dt, value="third", label="第三", sort_order=30)
+    foreign = DictItemFactory(dict_type=other_dt, value="alien", label="外部", sort_order=10)
+
+    # Unprivileged user gets 403
+    normal = UserFactory()
+    client.force_login(normal)
+    assert (
+        client.post(
+            reverse("sysconfig:dict_item_reorder", args=[dt.pk]),
+            {"item_ids": [i3.pk, i1.pk, i2.pk]},
+            HTTP_HX_REQUEST="true",
+        ).status_code
+        == 403
+    )
+
+    # Warm Redis/locmem cache before reorder
+    assert [it["value"] for it in get_dict_items("drag_order")] == ["first", "second", "third"]
+
+    admin = UserFactory(is_superuser=True)
+    client.force_login(admin)
+    with django_capture_on_commit_callbacks(execute=True):
+        resp = client.post(
+            reverse("sysconfig:dict_item_reorder", args=[dt.pk]),
+            {"item_ids": [str(i3.pk), "not-an-int", str(foreign.pk), str(i1.pk), str(i2.pk)]},
+            HTTP_HX_REQUEST="true",
+        )
+    assert resp.status_code == 204
+
+    # Foreign item untouched; target items reordered 10, 20, 30 & cache evicted
+    foreign.refresh_from_db()
+    assert foreign.sort_order == 10
+    assert [it["value"] for it in get_dict_items("drag_order")] == ["third", "first", "second"]
+
+    audit = AuditLog.objects.filter(action="dict_item.reorder", target_id=str(dt.pk)).first()
+    assert audit is not None
+    assert audit.changes["item_order"]["new"] == ["third", "first", "second"]

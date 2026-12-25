@@ -1,5 +1,6 @@
+{% load ui_icons %}
 <div class="space-y-4">
-  <h3 class="text-lg font-bold">
+  <h3 class="text-lg font-semibold text-base-content">
     {% if mode == "create" %}新增角色{% else %}编辑角色 · {{ role.name }}{% endif %}
   </h3>
 
@@ -8,49 +9,95 @@
     hx-post="{% if mode == 'create' %}{% url 'rbac:role_create' %}{% else %}{% url 'rbac:role_edit' role.pk %}{% endif %}"
     hx-target="#global-modal-body"
     hx-swap="innerHTML"
-    class="space-y-3"
+    class="space-y-4"
   >
     {% csrf_token %}
 
     {% if form.non_field_errors %}
-      <div class="alert alert-error text-sm py-2">
+      <div class="alert alert-error alert-soft text-sm py-2.5">
         <span>{{ form.non_field_errors|join:" " }}</span>
       </div>
     {% endif %}
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <label class="form-control w-full">
-        <div class="label py-1"><span class="label-text font-medium">{{ form.code.label }}</span></div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+      <div class="flex flex-col gap-1.5">
+        <label class="text-sm font-medium text-base-content/90" for="{{ form.code.id_for_label }}">{{ form.code.label }}</label>
         {{ form.code }}
-        {% if form.code.errors %}<div class="label py-0.5"><span class="label-text-alt text-error">{{ form.code.errors|join:" " }}</span></div>{% endif %}
-      </label>
+        {% if form.code.errors %}<p class="text-xs text-error">{{ form.code.errors|join:" " }}</p>{% endif %}
+      </div>
 
-      <label class="form-control w-full">
-        <div class="label py-1"><span class="label-text font-medium">{{ form.name.label }}</span></div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-sm font-medium text-base-content/90" for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
         {{ form.name }}
-        {% if form.name.errors %}<div class="label py-0.5"><span class="label-text-alt text-error">{{ form.name.errors|join:" " }}</span></div>{% endif %}
-      </label>
+        {% if form.name.errors %}<p class="text-xs text-error">{{ form.name.errors|join:" " }}</p>{% endif %}
+      </div>
     </div>
 
-    <label class="form-control w-full">
-      <div class="label py-1"><span class="label-text font-medium">{{ form.description.label }}</span></div>
+    <div class="flex flex-col gap-1.5">
+      <label class="text-sm font-medium text-base-content/90" for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
       {{ form.description }}
-    </label>
+    </div>
 
-    <label class="label cursor-pointer justify-start gap-2 p-0">
+    <label class="flex items-center gap-2.5 cursor-pointer select-none">
       {{ form.is_active }}
-      <span class="label-text text-sm font-medium">{{ form.is_active.label }}</span>
+      <span class="text-sm font-medium text-base-content">{{ form.is_active.label }}</span>
     </label>
 
-    <div class="space-y-2">
-      <div class="text-sm font-medium">权限矩阵（按应用分组）</div>
-      <div class="max-h-64 overflow-y-auto space-y-3 p-3 rounded-lg bg-base-200 border border-base-300">
+    <div
+      class="space-y-2.5"
+      x-data="{
+        permQuery: '',
+        matches(text) {
+          const q = this.permQuery.trim().toLowerCase();
+          return !q || text.toLowerCase().includes(q);
+        },
+        toggleGroup(groupEl, checked) {
+          groupEl.querySelectorAll('input[type=checkbox][name=permissions]').forEach((cb) => {
+            if (cb.closest('label') && cb.closest('label').style.display !== 'none') {
+              cb.checked = checked;
+            }
+          });
+        }
+      }"
+    >
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <span class="text-sm font-medium text-base-content/90">权限矩阵（按应用分组）</span>
+        <label class="input input-sm w-full sm:w-56 flex items-center gap-1.5">
+          {% ui_icon "search" "w-3.5 h-3.5 text-base-content/45 shrink-0" %}
+          <input
+            type="search"
+            x-model="permQuery"
+            placeholder="过滤权限名称 / codename..."
+            class="grow text-xs"
+          >
+        </label>
+      </div>
+
+      <div class="max-h-64 overflow-y-auto space-y-3 p-3 rounded-xl bg-base-200/70 border border-base-300/80">
         {% for app_label, perms_in_app in grouped_permissions %}
-          <div class="bg-base-100 rounded-lg p-2.5 border border-base-300">
-            <div class="text-xs font-bold uppercase tracking-wider text-primary mb-2 font-mono">{{ app_label }}</div>
+          <div class="bg-base-100 rounded-lg p-3 border border-base-300/80" x-ref="grp_{{ forloop.counter }}">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-primary font-mono">{{ app_label }}</span>
+              <div class="inline-flex gap-1.5">
+                <button
+                  type="button"
+                  class="text-xs text-primary hover:underline cursor-pointer"
+                  @click="toggleGroup($refs.grp_{{ forloop.counter }}, true)"
+                >全选</button>
+                <span class="text-base-content/30">/</span>
+                <button
+                  type="button"
+                  class="text-xs text-base-content/60 hover:text-base-content hover:underline cursor-pointer"
+                  @click="toggleGroup($refs.grp_{{ forloop.counter }}, false)"
+                >清空</button>
+              </div>
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               {% for perm in perms_in_app %}
-                <label class="flex items-center gap-2 text-xs cursor-pointer">
+                <label
+                  class="flex items-center gap-2 text-xs cursor-pointer py-0.5"
+                  x-show="matches('{{ app_label }} {{ perm.codename|escapejs }} {{ perm.name|escapejs }}')"
+                >
                   <input
                     type="checkbox"
                     name="permissions"
@@ -71,7 +118,7 @@
 
     <div class="modal-action pt-2">
       <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('global-modal').close()">取消</button>
-      <button type="submit" class="btn btn-primary btn-sm">保存角色</button>
+      <button type="submit" class="btn btn-primary btn-sm px-5">保存角色</button>
     </div>
   </form>
 </div>

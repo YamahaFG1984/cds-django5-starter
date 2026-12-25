@@ -195,6 +195,53 @@ def delete_dict_item(*, actor: User, item: DictItem) -> None:
 
 
 @transaction.atomic
+def reorder_dict_items(
+    *,
+    actor: User,
+    dict_type: DictType,
+    ordered_ids: list[int],
+) -> int:
+    """Persist dragged sort_order (10, 20, 30, ...) for items belonging to dict_type."""
+    existing_map = {
+        item.pk: item
+        for item in DictItem.objects.filter(dict_type=dict_type).order_by("sort_order", "id")
+    }
+    before_order = [item.value for item in existing_map.values()]
+    seen: set[int] = set()
+    ordered_items: list[DictItem] = []
+
+    for raw_id in ordered_ids:
+        if raw_id in existing_map and raw_id not in seen:
+            seen.add(raw_id)
+            ordered_items.append(existing_map[raw_id])
+
+    for pk, item in existing_map.items():
+        if pk not in seen:
+            ordered_items.append(item)
+
+    to_update: list[DictItem] = []
+    for idx, item in enumerate(ordered_items, start=1):
+        new_order = idx * 10
+        if item.sort_order != new_order:
+            item.sort_order = new_order
+            to_update.append(item)
+
+    if to_update:
+        DictItem.objects.bulk_update(to_update, ["sort_order"])
+        dict_code = dict_type.code
+        transaction.on_commit(lambda: invalidate_dict_cache(dict_code))
+        after_order = [item.value for item in ordered_items]
+        record_audit(
+            actor=actor,
+            action="dict_item.reorder",
+            target=dict_type,
+            changes={"item_order": {"old": before_order, "new": after_order}},
+        )
+
+    return len(to_update)
+
+
+@transaction.atomic
 def create_system_setting(
     *,
     actor: User,

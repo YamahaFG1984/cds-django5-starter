@@ -1,8 +1,12 @@
 {% extends "layouts/admin.html" %}
-{% load ui_components ui_icons %}
+{% load static ui_components ui_icons %}
 
 {% block title %}用户管理 · {{ site_brand.name }}{% endblock %}
 {% block breadcrumbs %}<li>系统管理</li><li>用户管理</li>{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'vendor/tom-select.min.css' %}">
+{% endblock %}
 
 {% block content %}
 <div class="space-y-5">
@@ -54,12 +58,14 @@
       <option value="active" {% if status == "active" %}selected{% endif %}>启用</option>
       <option value="inactive" {% if status == "inactive" %}selected{% endif %}>停用</option>
     </select>
-    <select name="role" class="select w-full sm:w-44 text-sm">
-      <option value="">全部角色</option>
-      {% for role in roles %}
-        <option value="{{ role.pk }}" {% if selected_role_id == role.pk %}selected{% endif %}>{{ role.name }}</option>
-      {% endfor %}
-    </select>
+    <div class="w-full sm:w-48">
+      <select name="role" class="w-full text-sm" data-tom-select="single" placeholder="全部角色">
+        <option value="">全部角色</option>
+        {% for role in roles %}
+          <option value="{{ role.pk }}" {% if selected_role_id == role.pk %}selected{% endif %}>{{ role.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
     <button type="submit" class="btn btn-neutral btn-outline sm:w-auto px-5">筛选</button>
   </form>
 
@@ -73,4 +79,8 @@
     {% include "rbac/partials/user_table.html" %}
   </div>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+  <script src="{% static 'vendor/tom-select.complete.min.js' %}"></script>
 {% endblock %}

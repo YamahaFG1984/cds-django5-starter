@@ -1,0 +1,66 @@
+{% load ui_icons %}
+{# Cmd/Ctrl + K Quick Command Palette (Alpine.js, permission-filtered from MenuRegistry) #}
+{{ command_palette_items|json_script:"cds-command-items" }}
+<div
+  x-data="commandPalette()"
+  @keydown.window="handleGlobalKey($event)"
+  @open-command-palette.window="openPalette()"
+>
+  <div
+    x-cloak
+    x-show="open"
+    x-transition.opacity.duration.150ms
+    class="fixed inset-0 z-50 bg-neutral/45 backdrop-blur-[2px] flex items-start justify-center pt-[14vh] px-4"
+    @click.self="closePalette()"
+    role="dialog"
+    aria-modal="true"
+    aria-label="快捷导航命令面板"
+  >
+    <div
+      x-show="open"
+      x-transition.scale.95.duration.150ms
+      class="bg-base-100 rounded-2xl border border-base-300 shadow-2xl w-full max-w-lg overflow-hidden"
+    >
+      <div class="flex items-center gap-3 px-4 py-3.5 border-b border-base-200">
+        {% ui_icon "search" "w-4 h-4 text-base-content/50 shrink-0" %}
+        <input
+          x-ref="input"
+          x-model="query"
+          type="text"
+          placeholder="搜索菜单页面，按 Enter 跳转..."
+          class="w-full bg-transparent outline-none text-sm text-base-content placeholder:text-base-content/45"
+          @keydown.down.prevent="move(1)"
+          @keydown.up.prevent="move(-1)"
+          @keydown.enter.prevent="goSelected()"
+          @keydown.escape.prevent="closePalette()"
+        >
+        <kbd class="kbd kbd-xs text-base-content/55">ESC</kbd>
+      </div>
+
+      <ul class="max-h-72 overflow-y-auto p-2 space-y-0.5">
+        <template x-for="(item, idx) in filtered" :key="item.url + item.label">
+          <li>
+            <button
+              type="button"
+              class="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-left text-sm transition-colors cursor-pointer"
+              :class="idx === selectedIndex ? 'bg-primary/12 text-primary font-medium' : 'text-base-content/85 hover:bg-base-200/70'"
+              @mouseenter="selectedIndex = idx"
+              @click="go(item)"
+            >
+              <span class="truncate" x-text="item.label"></span>
+              <span class="text-xs px-2 py-0.5 rounded bg-base-200 text-base-content/60 shrink-0" x-text="item.group"></span>
+            </button>
+          </li>
+        </template>
+        <template x-if="filtered.length === 0">
+          <li class="py-8 text-center text-sm text-base-content/50">没有找到匹配的菜单页面</li>
+        </template>
+      </ul>
+
+      <div class="px-4 py-2.5 bg-base-200/50 border-t border-base-200 flex items-center justify-between text-xs text-base-content/55">
+        <span>↑↓ 选择 · Enter 打开 · Esc 关闭</span>
+        <span class="font-mono">⌘K / Ctrl+K</span>
+      </div>
+    </div>
+  </div>
+</div>

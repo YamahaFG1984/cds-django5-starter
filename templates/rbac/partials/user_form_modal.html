@@ -1,6 +1,6 @@
 <div class="space-y-4">
-  <h3 class="text-lg font-bold">
-    {% if mode == "create" %}新增用户{% else %}编辑用户 · @{{ target_user.username }}{% endif %}
+  <h3 class="text-lg font-semibold text-base-content">
+    {% if mode == "create" %}新增用户{% else %}编辑用户 · <span class="font-mono text-base">@{{ target_user.username }}</span>{% endif %}
   </h3>
 
   <form
@@ -8,74 +8,67 @@
     hx-post="{% if mode == 'create' %}{% url 'rbac:user_create' %}{% else %}{% url 'rbac:user_edit' target_user.pk %}{% endif %}"
     hx-target="#global-modal-body"
     hx-swap="innerHTML"
-    class="space-y-3"
+    class="space-y-4"
   >
     {% csrf_token %}
 
     {% if form.non_field_errors %}
-      <div class="alert alert-error text-sm py-2">
+      <div class="alert alert-error alert-soft text-sm py-2.5">
         <span>{{ form.non_field_errors|join:" " }}</span>
       </div>
     {% endif %}
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
       {% if mode == "create" %}
-        <label class="form-control w-full">
-          <div class="label py-1"><span class="label-text font-medium">{{ form.username.label }}</span></div>
+        <div class="flex flex-col gap-1.5">
+          <label class="text-sm font-medium text-base-content/90" for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
           {{ form.username }}
-          {% if form.username.errors %}<div class="label py-0.5"><span class="label-text-alt text-error">{{ form.username.errors|join:" " }}</span></div>{% endif %}
-        </label>
+          {% if form.username.errors %}<p class="text-xs text-error">{{ form.username.errors|join:" " }}</p>{% endif %}
+        </div>
       {% endif %}
 
-      <label class="form-control w-full">
-        <div class="label py-1"><span class="label-text font-medium">{{ form.display_name.label }}</span></div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-sm font-medium text-base-content/90" for="{{ form.display_name.id_for_label }}">{{ form.display_name.label }}</label>
         {{ form.display_name }}
-        {% if form.display_name.errors %}<div class="label py-0.5"><span class="label-text-alt text-error">{{ form.display_name.errors|join:" " }}</span></div>{% endif %}
-      </label>
+        {% if form.display_name.errors %}<p class="text-xs text-error">{{ form.display_name.errors|join:" " }}</p>{% endif %}
+      </div>
 
-      <label class="form-control w-full">
-        <div class="label py-1"><span class="label-text font-medium">{{ form.email.label }}</span></div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-sm font-medium text-base-content/90" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
         {{ form.email }}
-        {% if form.email.errors %}<div class="label py-0.5"><span class="label-text-alt text-error">{{ form.email.errors|join:" " }}</span></div>{% endif %}
-      </label>
+        {% if form.email.errors %}<p class="text-xs text-error">{{ form.email.errors|join:" " }}</p>{% endif %}
+      </div>
 
-      <label class="form-control w-full">
-        <div class="label py-1"><span class="label-text font-medium">{{ form.phone.label }}</span></div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-sm font-medium text-base-content/90" for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>
         {{ form.phone }}
-        {% if form.phone.errors %}<div class="label py-0.5"><span class="label-text-alt text-error">{{ form.phone.errors|join:" " }}</span></div>{% endif %}
-      </label>
+        {% if form.phone.errors %}<p class="text-xs text-error">{{ form.phone.errors|join:" " }}</p>{% endif %}
+      </div>
 
       {% if mode == "create" %}
-        <label class="form-control w-full sm:col-span-2">
-          <div class="label py-1"><span class="label-text font-medium">{{ form.password.label }}</span></div>
+        <div class="flex flex-col gap-1.5 sm:col-span-2">
+          <label class="text-sm font-medium text-base-content/90" for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
           {{ form.password }}
-          {% if form.password.errors %}<div class="label py-0.5"><span class="label-text-alt text-error">{{ form.password.errors|join:" " }}</span></div>{% endif %}
-        </label>
+          {% if form.password.errors %}<p class="text-xs text-error">{{ form.password.errors|join:" " }}</p>{% endif %}
+        </div>
       {% endif %}
     </div>
 
-    <label class="label cursor-pointer justify-start gap-2 p-0">
+    <label class="flex items-center gap-2.5 cursor-pointer select-none">
       {{ form.is_active }}
-      <span class="label-text text-sm font-medium">{{ form.is_active.label }}</span>
+      <span class="text-sm font-medium text-base-content">{{ form.is_active.label }}</span>
     </label>
 
-    <div class="space-y-1.5">
-      <div class="text-sm font-medium">{{ form.roles.label }}</div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto p-3 rounded-lg bg-base-200 border border-base-300">
-        {% for checkbox in form.roles %}
-          <label class="flex items-center gap-2 text-sm cursor-pointer">
-            {{ checkbox.tag }}
-            <span>{{ checkbox.choice_label }}</span>
-          </label>
-        {% empty %}
-          <span class="text-xs text-base-content/50">暂无可分配角色，请先在角色管理中创建。</span>
-        {% endfor %}
-      </div>
+    <div class="flex flex-col gap-1.5">
+      <label class="text-sm font-medium text-base-content/90" for="{{ form.roles.id_for_label }}">{{ form.roles.label }}</label>
+      {{ form.roles }}
+      {% if form.roles.errors %}<p class="text-xs text-error">{{ form.roles.errors|join:" " }}</p>{% endif %}
+      <p class="text-xs text-base-content/55">支持输入关键词快速搜索并多选分配角色。</p>
     </div>
 
     <div class="modal-action pt-2">
       <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('global-modal').close()">取消</button>
-      <button type="submit" class="btn btn-primary btn-sm">保存</button>
+      <button type="submit" class="btn btn-primary btn-sm px-5">保存</button>
     </div>
   </form>
 </div>
