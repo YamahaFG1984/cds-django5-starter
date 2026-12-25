@@ -55,8 +55,8 @@
       <td>三阶段多阶段构建：Node 22 编译 Tailwind v4 + DaisyUI v5 → <code>uv sync --frozen --no-dev</code> 安装锁定依赖 → 非 root 用户 <code>appuser</code> (UID 10001) 运行 Gunicorn（最终镜像仅 320MB，运行态零 Node.js）。</td>
     </tr>
     <tr>
-      <td><code>compose.prod.yml</code></td>
-      <td>生产化 Docker Compose 覆盖编排：组合 <code>compose.yml</code> 一键拉起 <code>web + PG17 + Redis7</code>，强制校验 <code>DJANGO_SECRET_KEY</code> 环境变量并持久化 <code>media_data</code> 卷。</td>
+      <td><code>compose.prod.yml</code> &amp; <code>deploy/nginx/default.conf</code></td>
+      <td>一体化生产 Docker Compose 编排（<code>nginx + web + PG17 + Redis7</code>）：Nginx 1.27 统一入口、直出 <code>/media/</code>、透传 <code>X-Real-IP</code> / <code>X-Request-ID</code>，<code>web</code> 仅内网暴露 8000 防绕过。</td>
     </tr>
     <tr>
       <td><code>.github/workflows/ci.yml</code></td>

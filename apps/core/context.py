@@ -5,6 +5,7 @@ import uuid
 from contextvars import ContextVar, Token
 from dataclasses import dataclass
 
+from django.conf import settings
 from django.http import HttpRequest, HttpResponse
 
 REQUEST_ID_HEADER = "X-Request-ID"
@@ -42,12 +43,28 @@ def reset_request_context(token: Token[RequestContextData | None]) -> None:
 
 
 def extract_client_ip(request: HttpRequest) -> str:
-    """Extract the client IP address from X-Forwarded-For or REMOTE_ADDR."""
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    if forwarded:
-        first_ip = forwarded.split(",")[0].strip()
-        if first_ip:
-            return first_ip[:64]
+    """Extract the client IP safely respecting TRUSTED_PROXY_COUNT to prevent header spoofing.
+
+    - TRUSTED_PROXY_COUNT <= 0: direct exposure; ignore proxy headers, use REMOTE_ADDR.
+    - TRUSTED_PROXY_COUNT == 1: single Nginx proxy; prefer Nginx-overwritten X-Real-IP,
+      else take the rightmost entry of X-Forwarded-For appended by Nginx.
+    - TRUSTED_PROXY_COUNT > 1: multi-hop proxies (e.g. CDN -> Nginx); take
+      X-Forwarded-For[-TRUSTED_PROXY_COUNT] from the right.
+    """
+    trusted_proxies = int(getattr(settings, "TRUSTED_PROXY_COUNT", 0))
+    if trusted_proxies > 0:
+        if trusted_proxies == 1:
+            real_ip = (request.META.get("HTTP_X_REAL_IP") or "").strip()
+            if real_ip:
+                return real_ip[:64]
+
+        forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+        if forwarded:
+            ips = [part.strip() for part in forwarded.split(",") if part.strip()]
+            if ips:
+                idx = max(0, len(ips) - trusted_proxies)
+                return ips[idx][:64]
+
     return str(request.META.get("REMOTE_ADDR", ""))[:64]
 
 

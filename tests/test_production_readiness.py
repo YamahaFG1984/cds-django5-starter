@@ -156,3 +156,22 @@ def test_cache_control_middleware_prevents_stale_html_and_dev_static(client, set
     settings.DEBUG = False
     prod_css = static_mw(rf.get("/static/css/app.404241bf1146.css"))
     assert prod_css["Cache-Control"] == "max-age=315360000, public, immutable"
+
+
+def test_nginx_reverse_proxy_config_and_streaming_csv_headers():
+    from apps.core.exports import stream_csv_response
+
+    csv_resp = stream_csv_response([{"name": "demo"}], [("名称", "name")], filename="demo.csv")
+    assert csv_resp["X-Accel-Buffering"] == "no"
+
+    nginx_conf = (BASE_DIR / "deploy/nginx/default.conf").read_text(encoding="utf-8")
+    assert "client_max_body_size 10m;" in nginx_conf
+    assert "location /media/" in nginx_conf
+    assert "proxy_set_header X-Real-IP $remote_addr;" in nginx_conf
+    assert "proxy_set_header X-Request-ID $trace_request_id;" in nginx_conf
+    assert "location = /nginx-health" in nginx_conf
+
+    compose_prod = (BASE_DIR / "compose.prod.yml").read_text(encoding="utf-8")
+    assert "nginx:1.27-alpine" in compose_prod
+    assert "DJANGO_TRUSTED_PROXY_COUNT" in compose_prod
+    assert "expose:" in compose_prod

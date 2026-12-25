@@ -98,4 +98,6 @@ def stream_csv_response(
     )
     response["Content-Disposition"] = build_content_disposition(filename)
     response["X-Content-Type-Options"] = "nosniff"
+    # Disable Nginx proxy buffering so large CSV exports stream row-by-row
+    response["X-Accel-Buffering"] = "no"
     return response

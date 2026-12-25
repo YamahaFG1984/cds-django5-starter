@@ -144,13 +144,14 @@ def test_request_context_middleware_echoes_request_id_and_cleans_up_on_exception
         return HttpResponse("ok")
 
     mw = RequestContextMiddleware(ok_view)
-    req = rf.get(
-        "/",
-        HTTP_X_REQUEST_ID="trace-12345",
-        HTTP_X_FORWARDED_FOR="203.0.113.10, 10.0.0.1",
-        HTTP_USER_AGENT="pytest-agent",
-    )
-    resp = mw(req)
+    with override_settings(TRUSTED_PROXY_COUNT=2):
+        req = rf.get(
+            "/",
+            HTTP_X_REQUEST_ID="trace-12345",
+            HTTP_X_FORWARDED_FOR="198.51.100.1, 203.0.113.10, 10.0.0.1",
+            HTTP_USER_AGENT="pytest-agent",
+        )
+        resp = mw(req)
 
     assert resp["X-Request-ID"] == "trace-12345"
     assert captured == {
@@ -159,6 +160,32 @@ def test_request_context_middleware_echoes_request_id_and_cleans_up_on_exception
         "user_agent": "pytest-agent",
     }
     assert get_request_context() is None
+
+    # Single Nginx proxy (TRUSTED_PROXY_COUNT=1) defeats spoofed XFF via X-Real-IP / rightmost hop
+    with override_settings(TRUSTED_PROXY_COUNT=1):
+        mw(
+            rf.get(
+                "/",
+                HTTP_X_FORWARDED_FOR="1.2.3.4, 203.0.113.55",
+                HTTP_X_REAL_IP="203.0.113.55",
+            )
+        )
+        assert captured["client_ip"] == "203.0.113.55"
+
+        mw(rf.get("/", HTTP_X_FORWARDED_FOR="1.2.3.4, 203.0.113.66"))
+        assert captured["client_ip"] == "203.0.113.66"
+
+    # Direct exposure (TRUSTED_PROXY_COUNT=0) ignores spoofed proxy headers completely
+    with override_settings(TRUSTED_PROXY_COUNT=0):
+        mw(
+            rf.get(
+                "/",
+                REMOTE_ADDR="192.0.2.88",
+                HTTP_X_FORWARDED_FOR="1.2.3.4",
+                HTTP_X_REAL_IP="1.2.3.4",
+            )
+        )
+        assert captured["client_ip"] == "192.0.2.88"
 
     # Malicious header should be replaced with generated UUID hex
     bad_req = rf.get("/", HTTP_X_REQUEST_ID="bad header\r\nX-Inject: 1")

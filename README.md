@@ -43,14 +43,17 @@ make dev                   # 启动本地开发服务（http://127.0.0.1:8000/�
 uv run python manage.py start_module orders --title "工单管理"  # 1 秒生成新业务模块
 ```
 
-### 生产镜像构建与运行
+### 生产镜像构建与运行（Nginx + Gunicorn + PG17 + Redis7）
 
 ```bash
 make docker-build
 DJANGO_SECRET_KEY="$(openssl rand -hex 32)" \
 DJANGO_ALLOWED_HOSTS="localhost,127.0.0.1" \
+NGINX_HTTP_PORT=8080 \
 docker compose -f compose.yml -f compose.prod.yml up --build -d
 ```
+
+- 入口经由 `deploy/nginx/default.conf`（Nginx 1.27）反向代理，`web` 仅在 Docker 内网暴露 `8000`，`/media/` 由 Nginx 直出，`/static/` 透传 WhiteNoise 哈希指纹资源。
 
 ## 当前进度（M0–M9 全部完成 · `v1.0.0`）
 
